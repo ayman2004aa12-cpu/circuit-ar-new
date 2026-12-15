@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#071426">
+  <meta name="description" content="أين الخلل؟ نشاط واقع معزّز عبر الويب للمسار الثاني من درس الدائرة الكهربائية (العلوم، الصف الثالث): تتبّع طريق الكهرباء واكتشف موضع الخلل وأصلحه.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>أين الخلل؟ | محقّق الدوائر الكهربائية</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <!-- This product includes the XR Engine software developed by Niantic Spatial, Inc.
+       Copyright © 2026 Niantic Spatial, Inc. All rights reserved. See ../vendor/8thwall/LICENSE. -->
+  <link rel="stylesheet" href="./fonts/fonts.css">
+  <link rel="stylesheet" href="./style.css?v=20261215">
+  <script src="./boot.js?v=20261215" defer></script>
+</head>
+<body class="is-loading">
+  <canvas id="viewCanvas" class="stage-canvas hidden" aria-label="لوحة الدائرة الكهربائية ثلاثية الأبعاد"></canvas>
+  <canvas id="arCanvas" class="stage-canvas hidden" aria-label="مشهد الواقع المعزّز"></canvas>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <!-- ============ INTRO ============ -->
+  <main id="intro" class="screen intro" aria-labelledby="introTitle">
+    <div class="intro-bg" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="intro-card">
+      <div class="intro-tags">
+        <span class="tag tag-path">المسار الثاني · المستوى المتوسط</span>
+        <span class="tag tag-tech" dir="ltr">WebAR</span>
+      </div>
+      <div class="hero" aria-hidden="true">
+        <svg viewBox="0 0 320 210" class="hero-art">
+          <defs>
+            <radialGradient id="hg" cx="50%" cy="45%" r="50%"><stop offset="0" stop-color="#ffd76a" stop-opacity=".9"/><stop offset="1" stop-color="#ffb02e" stop-opacity="0"/></radialGradient>
+            <linearGradient id="lens" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bff8ff" stop-opacity=".55"/><stop offset="1" stop-color="#5fe3f0" stop-opacity=".12"/></linearGradient>
+          </defs>
+          <path class="hero-wire" d="M30 176 H120 M150 176 H290 V120 M30 176 V120 H96" />
+          <path class="hero-current" d="M30 176 H120 M150 176 H290 V120 M30 176 V120 H96" />
+          <g class="hero-break"><circle cx="120" cy="176" r="5"/><circle cx="150" cy="176" r="5"/><path d="M128 166 l6 -10 l4 8 l6 -12" /></g>
+          <circle class="hero-glow" cx="160" cy="86" r="70" fill="url(#hg)"/>
+          <g class="hero-bulb">
+            <path d="M136 112c0-14-16-20-16-42a40 40 0 0 1 80 0c0 22-16 28-16 42z" fill="#fff6d8" stroke="#ffe3a0" stroke-width="3"/>
+            <path d="M148 104 l6 -26 l6 14 l6 -14 l6 26" fill="none" stroke="#ff9f1c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="138" y="114" width="44" height="9" rx="4" fill="#9fb3c8"/><rect x="141" y="125" width="38" height="8" rx="4" fill="#7f95ab"/><rect x="149" y="135" width="22" height="7" rx="3.5" fill="#5f748a"/>
+          </g>
+          <g class="hero-lens">
+            <circle cx="232" cy="74" r="34" fill="url(#lens)" stroke="#e8fbff" stroke-width="7"/>
+            <path d="M256 98 L290 132" stroke="#e8fbff" stroke-width="12" stroke-linecap="round"/>
+            <path d="M256 98 L290 132" stroke="#2c4a66" stroke-width="5" stroke-linecap="round"/>
+            <path d="M214 62 a22 22 0 0 1 14 -10" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>
+          </g>
+          <text x="232" y="86" text-anchor="middle" class="hero-q">؟</text>
+        </svg>
+      </div>
+      <h1 id="introTitle">أين الخلل؟</h1>
+      <p class="intro-sub">مهمة محقّق الدوائر الكهربائية</p>
+      <p class="intro-story">انطفأت مصابيح كثيرة في المدينة! كن محقّقًا ذكيًا: تتبّع طريق الكهرباء، واكتشف موضع الخلل، ثم أصلحه ليضيء المصباح.</p>
+      <ul class="mission-chips" aria-label="ملخص المهمة">
+        <li><b>٦</b> قضايا</li>
+        <li>تتبّع المسار</li>
+        <li>فكّر · زاوج · شارك</li>
+        <li><b>١٠</b> دقائق</li>
+      </ul>
+      <div class="names" role="group" aria-label="أسماء المحقّقَين">
+        <label><span>المحقّق الأول</span><input id="name1" maxlength="20" autocomplete="off" placeholder="اكتب اسمك"></label>
+        <label><span>المحقّق الثاني</span><input id="name2" maxlength="20" autocomplete="off" placeholder="اسم زميلك"></label>
+      </div>
+      <div class="start-actions">
+        <button id="startAR" class="btn btn-primary btn-xl" type="button" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M12 7l4.5 2.5v5L12 17l-4.5-2.5v-5z"/></svg>
+          <span>ابدأ بالواقع المعزّز</span>
+        </button>
+        <button id="start3D" class="btn btn-secondary btn-xl" type="button" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+          <span>ابدأ بالعرض ثلاثي الأبعاد</span>
+        </button>
+      </div>
+      <p id="loadStatus" class="load-status" role="status" aria-live="polite">جارٍ تجهيز المختبر…</p>
+      <div id="desktopAR" class="desktop-ar hidden">
+        <div id="qrBox" class="qr-box" aria-label="رمز QR لفتح النشاط على iPad"></div>
+        <p><b>الواقع المعزّز يعمل على iPad.</b><br>امسح الرمز بكاميرا iPad وافتح الرابط في Safari، ثم وجّه الكاميرا نحو الطاولة. على الحاسوب استخدم العرض ثلاثي الأبعاد.</p>
+      </div>
+      <div class="intro-foot">
+        <button id="teacherBtn" class="link-btn" type="button">دليل المعلّم</button>
+        <span aria-hidden="true">·</span>
+        <button id="introHelpBtn" class="link-btn" type="button">كيف ألعب؟</button>
+        <span aria-hidden="true">·</span>
+        <button id="introSound" class="link-btn" type="button" aria-pressed="false">الصوت: يعمل</button>
+      </div>
+      <p class="credit" dir="ltr">XR Engine © 2026 Niantic Spatial, Inc. · <a href="../vendor/8thwall/LICENSE" target="_blank" rel="noopener">License</a> · Three.js (MIT) · Fonts (OFL)</p>
+    </div>
+  </main>
+
+  <!-- ============ HUD ============ -->
+  <div id="hud" class="hud hidden">
+    <header class="topbar">
+      <div class="brand"><span class="brand-icon" aria-hidden="true"></span><b>أين الخلل؟</b></div>
+      <ol id="caseDots" class="case-dots" aria-label="تقدّم القضايا"></ol>
+      <div class="top-actions">
+        <span id="starCount" class="star-count" aria-label="النجوم"><i aria-hidden="true">★</i><b>0</b></span>
+        <button id="soundBtn" class="icon-btn" type="button" aria-label="إيقاف الصوت" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="snd-body" d="M4 9h4l5-4v14l-5-4H4z"/><path class="snd-on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="snd-off" d="M17 9l5 6M22 9l-5 6"/></svg>
+        </button>
+        <button id="menuBtn" class="icon-btn" type="button" aria-label="القائمة" aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+        </button>
+      </div>
+      <div id="menu" class="menu hidden" role="menu">
+        <button id="menuHelp" role="menuitem" type="button">كيف ألعب؟</button>
+        <button id="menuReplace" role="menuitem" type="button" class="ar-only">تغيير موضع اللوحة</button>
+        <button id="menu3D" role="menuitem" type="button" class="ar-only">التحويل إلى العرض ثلاثي الأبعاد</button>
+        <button id="menuView" role="menuitem" type="button" class="v3d-only">إعادة زاوية النظر</button>
+        <button id="menuTeacher" role="menuitem" type="button">دليل المعلّم</button>
+        <button id="menuRestart" role="menuitem" type="button">البدء من جديد</button>
+      </div>
+    </header>
+
+    <div id="tps" class="tps hidden" aria-live="polite"></div>
+    <div id="toast" class="toast hidden" role="status" aria-live="assertive"><span class="toast-icon" aria-hidden="true"></span><p></p></div>
+    <p id="lampStatus" class="sr-only" aria-live="polite"></p>
+
+
+    <!-- Placement (AR) -->
+    <div id="placeUI" class="place-ui hidden">
+      <div class="scan-anim" aria-hidden="true"><i></i></div>
+      <p id="placeText" class="place-text">حرّك جهاز iPad ببطء فوق الطاولة حتى يتعرّف إليها.</p>
+      <button id="placeBtn" class="btn btn-primary btn-xl" type="button" disabled>ضع لوحة المحقّق هنا</button>
+      <p class="place-tip">إضاءة جيدة وسطح فيه تفاصيل يساعدان الكاميرا.</p>
+    </div>
+
+    <!-- Case card -->
+    <section id="card" class="card hidden" aria-labelledby="cardTitle">
+      <div class="card-head">
+        <span id="cardTag" class="card-tag"></span>
+        <span id="cardSkill" class="card-skill"></span>
+        <button id="speakBtn" class="icon-btn small" type="button" aria-label="استمع إلى التعليمات">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>
+        </button>
+      </div>
+      <h2 id="cardTitle"></h2>
+      <p id="cardStory" class="card-story"></p>
+      <ol id="steps" class="steps" aria-label="خطوات القضية">
+        <li data-step="think"><i></i><span>فكّر</span></li>
+        <li data-step="locate"><i></i><span>حدّد</span></li>
+        <li data-step="why"><i></i><span>فسّر</span></li>
+        <li data-step="fix"><i></i><span>أصلح</span></li>
+      </ol>
+      <p id="cardInstr" class="card-instr" aria-live="polite"></p>
+      <div id="choices" class="choices"></div>
+      <div id="cardActions" class="card-actions"></div>
+    </section>
+  </div>
+
+  <!-- ============ REPORT ============ -->
+  <section id="report" class="screen report hidden" aria-labelledby="reportTitle">
+    <div class="report-card">
+      <div id="badge" class="badge" aria-hidden="true"></div>
+      <p class="report-kicker">تقرير المحقّق</p>
+      <h2 id="reportTitle"></h2>
+      <p id="reportNames" class="report-names"></p>
+      <div class="report-stats">
+        <div><b id="rStars">0</b><span>نجمة من <i id="rStarsMax">18</i></span></div>
+        <div><b id="rCases">0</b><span>قضايا محلولة</span></div>
+        <div><b id="rTime">0</b><span>زمن التحقيق</span></div>
+      </div>
+      <h3>القضايا</h3>
+      <ol id="rCaseList" class="r-cases"></ol>
+      <h3>مهاراتي في المسار الثاني</h3>
+      <ul id="rSkills" class="r-skills"></ul>
+      <div class="golden">
+        <b>القاعدة الذهبية للمحقّق</b>
+        <p>يضيء المصباح عندما يكون <strong>المسار مغلقًا كاملًا</strong>: يخرج التيار من الطرف الموجب (+) للبطارية، ويمرّ في الأسلاك والمفتاح المغلق، ويدخل المصباح من نقطة توصيل ويخرج من الأخرى، ثم يعود إلى الطرف السالب (−). أيّ انقطاع في أيّ موضع يطفئ المصباح.</p>
+      </div>
+      <div class="share">
+        <b>٣ شارك صفّك</b>
+        <p id="shareText">اختارا قضية واحدة، واشرحا للصف: أين كان الخلل؟ ولماذا لم يضئ المصباح؟ وكيف أصلحتماه؟</p>
+      </div>
+      <p id="rNext" class="r-next"></p>
+      <div class="report-actions">
+        <button id="practiceBtn" class="btn btn-primary hidden" type="button">تدرّب على ما يحتاج مراجعة</button>
+        <button id="copyBtn" class="btn btn-secondary" type="button">نسخ التقرير للمعلّم</button>
+        <button id="againBtn" class="btn btn-ghost" type="button">ابدأ من جديد</button>
+      </div>
+      <p id="copyStatus" class="copy-status" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- ============ DIALOGS ============ -->
+  <section id="help" class="dialog hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle" tabindex="-1">
+    <div class="dialog-card">
+      <h2 id="helpTitle">كيف ألعب؟</h2>
+      <ol class="help-list">
+        <li><b>فكّر وحدك:</b> انظر إلى الدائرة. هل يضيء المصباح؟ أين تظن الخلل؟</li>
+        <li><b>ناقش زميلك:</b> اتفقا على موضع الخلل، ثم المساه في الدائرة.</li>
+        <li><b>فسّر:</b> اختر السبب الذي يمنع المصباح من الإضاءة.</li>
+        <li><b>أصلح:</b> أغلق المفتاح، أو صِل السلك، أو انقل طرف السلك إلى مكانه، أو ضع البطارية.</li>
+        <li><b>مسبار التيار:</b> إذا احترت، أرسل التيار ليُريك أين يتوقّف. لكنه يكلّفك نجمة.</li>
+      </ol>
+      <p class="fine">بدّلا الأدوار في كل قضية: واحد يلمس الشاشة، والآخر يقرأ ويقترح.</p>
+      <p class="fine safety">للسلامة: هذه دائرة افتراضية. لا نجرّب الكهرباء المنزلية أو المقابس أبدًا.</p>
+      <button class="btn btn-primary dialog-close" type="button">فهمت</button>
+    </div>
+  </section>
+
+  <section id="teacher" class="dialog hidden" role="dialog" aria-modal="true" aria-labelledby="teacherTitle" tabindex="-1">
+    <div class="dialog-card wide">
+      <h2 id="teacherTitle">دليل المعلّم</h2>
+      <dl class="teacher-grid">
+        <dt>الموقع في الدرس</dt><dd>النشاط الغامر للمسار الثاني (المستوى المتوسط: من 25 إلى 75 درجة في الاختبار التشخيصي)، قبل تقييم المسار وواجهة الهدف.</dd>
+        <dt>التقنية</dt><dd>واقع معزّز عبر الويب (WebAR) يتعرّف إلى سطح الطاولة دون علامة ودون تطبيق، ويعمل في Safari على iPad. يتوفّر عرض ثلاثي الأبعاد بديل للحاسوب.</dd>
+        <dt>الاستراتيجية</dt><dd>التعلّم التعاوني (فكّر · زاوج · شارك): مؤقّت للتفكير الفردي في بداية كل قضية، ثم نقاش الزوجين وتبادل الأدوار، ثم المشاركة مع الصف من تقرير المحقّق.</dd>
+        <dt>المهارات</dt><dd>1-2 وصول التيار إلى الجهاز · 2-2 قطبا البطارية · 3-2 تتبّع السلك وتحديد موضع الانفصال · 4-2 وضعا المفتاح · 5-2 نقطتا توصيل المصباح.</dd>
+        <dt>البنية</dt><dd>تدريب على تتبّع طريق الكهرباء، ثم ست قضايا متدرّجة الصعوبة، آخرها بخللين. في كل قضية: فكّر، ثم حدّد الخلل، ثم فسّر السبب، ثم أصلح وتحقّق.</dd>
+        <dt>التغذية الراجعة</dt><dd>فورية ومكتوبة ومسموعة، ومخصّصة للجزء الذي لمسه التلميذ. يُظهر «مسبار التيار» موضع توقّف التيار تلميحًا.</dd>
+        <dt>التكيّف</dt><dd>يقدّر النشاط إتقان كل مهارة. إذا ضعفت مهارة أضاف قضية تدريبية لها تلقائيًا قبل التقرير، وعرض التقرير المهارات التي تحتاج مراجعة.</dd>
+        <dt>الزمن</dt><dd>10 دقائق تقريبًا.</dd>
+        <dt>المتابعة</dt><dd>يعرض «تقرير المحقّق» النجوم والمهارات، ويمكن نسخه وإرساله إلى المعلّم.</dd>
+      </dl>
+      <button class="btn btn-primary dialog-close" type="button">إغلاق</button>
+    </div>
+  </section>
+
+  <noscript><p class="noscript">يحتاج هذا النشاط إلى JavaScript. فعّله في إعدادات المتصفح، ثم أعد تحميل الصفحة.</p></noscript>
+</body>
+</html>
