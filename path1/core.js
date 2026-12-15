@@ -1,7 +1,7 @@
 // «رحلة الشرارة» — shared state, the stage, the narrator bubble, questions, cards, stars and drag helpers.
-import {tween, ease, updateTweens} from './tween.js';
-import {sfx, voice} from './audio.js';
-import {SVGNS, CARDS, icon} from './art.js';
+import {tween, ease, updateTweens} from './tween.js?v=20261216';
+import {sfx, voice} from './audio.js?v=20261216';
+import {SVGNS, CARDS, icon} from './art.js?v=20261216';
 
 export const $ = id => document.getElementById(id);
 export const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -17,14 +17,14 @@ export const S = {
   station: -1,          // station being played, -1 on the map
   done: new Set(),
   teacher: false,
-  stars: new Set(),     // keys of earned stars (max 7)
-  skills: {},           // '1-1' … '5-1' → 'first' | 'retry'
+  stars: new Set(),     // keys of earned stars (max 12: 10 skill questions + build + match)
+  skills: {},           // '1-1' … '5-2' → 'first' | 'retry'
   cards: new Set(),
   build: {misses: 0, done: false},
   match: {misses: 0, done: false},
   finished: false,
 };
-export const STAR_MAX = 7;
+export const STAR_MAX = 12;
 
 // never-resolving promise for scripts that belong to a scene the child already left
 const HALT = new Promise(() => {});
@@ -202,7 +202,6 @@ export function label(x, y, text, cls = '') {
 }
 
 // ------------------------------------------------------------------ stars, skills and toast
-const SKILL_STARS = {'2-1': 'battery', '3-1': 'wire', '1-1': 'current', '4-1': 'switch', '5-1': 'bulb'};
 export function award(key) {
   if (S.stars.has(key)) return false;
   S.stars.add(key);

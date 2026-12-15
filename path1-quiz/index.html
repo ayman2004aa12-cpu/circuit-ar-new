@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>تقييم المسار الأول: أدوات الكهرباء</title>
+<title>تقييم المسار الأول: أدوات الكهرباء وطريقة توصيلها</title>
+<meta name="description" content="تقييم إلكتروني للمسار الأول (المستوى المنخفض) من درس الدائرة الكهربائية للصف الثالث: عشرة أسئلة، سؤال لكل مهارة فرعية يقيسها الاختبار التشخيصي، بتغذية راجعة فورية. ينجح التلميذ عندما يتقن المهارات العشر كلها، ويأخذ سؤالًا جديدًا لكل مهارة لم يتقنها بعد المراجعة.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
@@ -86,6 +87,17 @@ body.in .hero svg,body.in .facts{display:none}body.in .band.top{padding-block:14
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @keyframes glow{50%{opacity:.5}}.glow{animation:glow 2.4s ease-in-out infinite}
 @keyframes pop{0%{transform:scale(.96);opacity:0}100%{transform:none;opacity:1}}.fb,.verdict{animation:pop .25s ease-out}
+
+.fig svg{display:block;width:100%;max-width:560px;height:auto;margin:0 auto}
+.skl{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.skl li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--card);border:2px solid var(--line)}
+.skl li.ok{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}.skl li.no{border-color:color-mix(in srgb,var(--no) 45%,var(--line));background:var(--nobg)}
+.skl .id{font-family:"Baloo Bhaijaan 2",sans-serif;font-weight:800;font-size:18px;direction:ltr}
+.skl small{display:block;color:var(--soft);font-size:14px}
+.skl em{font-style:normal;font-weight:700;font-size:15px;white-space:nowrap}
+.skl li.ok em{color:var(--ok)}.skl li.no em{color:var(--no)}
+.round{display:inline-block;background:var(--band);border-radius:999px;padding:3px 12px;font-weight:700;font-size:14px}
+@media(max-width:640px){.skl li{grid-template-columns:auto minmax(0,1fr)}.skl em{grid-column:2}}
 </style>
 </head>
 <body>
@@ -122,8 +134,8 @@ body.in .hero svg,body.in .facts{display:none}body.in .band.top{padding-block:14
   <section id="v-start" aria-labelledby="s-h">
    <div class="start">
     <h2 id="s-h">قبل أن تبدأ</h2>
-    <p id="intro" style="margin:0"></p>
-    <p class="note" style="margin:0">بعد كل سؤال اضغط «تحقّق»، فتعرف فورًا هل إجابتك صحيحة ولماذا. ويمكنك الضغط على «استمع» ليُقرأ لك السؤال.</p>
+    <p style="margin:0">في هذا التقييم عشرة أسئلة، سؤال لكل مهارة من المهارات العشر التي تعلّمتها في لعبة «رحلة الشرارة». وهي مرتبة من الأسهل إلى الأصعب.</p>
+    <p class="note" style="margin:0">بعد كل سؤال اضغط «تحقّق»، فتعرف فورًا هل إجابتك صحيحة ولماذا. تنجح عندما تتقن المهارات العشر كلها، وإن أخطأت في مهارة فراجعها ثم أجب عن سؤال جديد لها. ويمكنك الضغط على «استمع» ليُقرأ لك السؤال.</p>
     <label for="name">اسمك</label>
     <input id="name" autocomplete="off" placeholder="اكتب اسمك هنا">
     <div><button class="btn" id="go">ابدأ التقييم</button></div>
@@ -133,29 +145,11 @@ body.in .hero svg,body.in .facts{display:none}body.in .band.top{padding-block:14
   <section id="v-q" hidden>
    <div class="qhead"><strong id="count"></strong><span class="pips" id="pips" aria-hidden="true"></span></div>
    <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+   <p class="note" style="margin:10px 0 0"><span id="skill"></span> <span class="round" id="rnd" hidden></span></p>
    <p class="q" id="qt"></p>
    <button class="say" id="say" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>استمع</button>
-   <div class="fig" id="fig" hidden><img id="figimg" alt=""></div>
+   <div class="fig" id="fig" hidden></div>
    <div class="opts" id="opts" role="group" aria-label="البدائل"></div>
-   <div id="open" hidden>
-    <label for="expl" style="display:block;margin:6px 0">١. اكتب تفسيرك بكلماتك</label>
-    <textarea id="expl" placeholder="يضيء المصباح عندما… وينطفئ عندما…"></textarea>
-    <p style="margin:16px 0 4px;font-weight:700">٢. ارسم دائرة يضيء فيها المصباح، ثم ضع علامة باللون الأحمر على موضع يؤدي فصله إلى انطفاء المصباح</p>
-    <div class="tools" role="group" aria-label="أدوات الرسم">
-     <button class="tool" data-c="#14212b" aria-pressed="true"><i style="background:#14212b"></i>قلم الأسلاك</button>
-     <button class="tool" data-c="#c73a2b" aria-pressed="false"><i style="background:#c73a2b"></i>علامة الفصل</button>
-     <button class="tool" data-c="#e0a800" aria-pressed="false"><i style="background:#e0a800"></i>ضوء المصباح</button>
-     <button class="tool" id="undo" type="button">تراجع</button>
-     <button class="tool" id="clr" type="button">امسح الرسم</button>
-    </div>
-    <canvas class="pad" id="pad" width="1200" height="750" aria-label="لوحة الرسم"></canvas>
-    <div class="nav" style="justify-content:flex-start"><button class="btn" id="cmp" type="button">قارن إجابتك بالإجابة النموذجية</button></div>
-    <div id="modelbox" hidden>
-     <div class="model"><h3 style="font-size:20px;margin-bottom:6px">الإجابة النموذجية</h3><p id="model" style="margin:0"></p></div>
-     <p style="font-weight:700;margin:0">اختر مستوى إجابتك بصدق (ويمكن أن يراجعه معلّمك معك):</p>
-     <div class="levels" id="levels" role="group" aria-label="مستوى الإجابة"></div>
-    </div>
-   </div>
    <div id="fb" aria-live="polite"></div>
    <div class="nav"><button class="btn ghost" id="prev">السابق</button><button class="btn" id="act" disabled>تحقّق</button></div>
   </section>
@@ -163,17 +157,18 @@ body.in .hero svg,body.in .facts{display:none}body.in .band.top{padding-block:14
   <section id="v-res" hidden>
    <div class="band" style="border-radius:22px">
     <div class="score">
-     <div class="num"><span id="sc"></span><small> / 5</small></div>
+     <div class="num"><span id="sc"></span><small> / ١٠</small></div>
      <div><h2 id="rh"></h2><p id="rs" style="margin:.4em 0 0"></p></div>
     </div>
    </div>
    <div class="verdict" id="verdict"></div>
-   <h2>مراجعة إجاباتي</h2>
-   <ul class="rev" id="rev"></ul>
+   <h2>مهاراتي العشر</h2>
+   <p class="note">لكل مهارة فرعية من الاختبار التشخيصي سؤال. تنجح عندما تكون المهارات كلها خضراء.</p>
+   <ul class="skl" id="skl"></ul>
    <h2 style="margin-top:26px">أرسل نتيجتك إلى معلّمك</h2>
    <p class="note">اضغط «انسخ النتيجة» ثم ألصقها في الرسالة إلى معلّمك.</p>
    <textarea class="copybox" id="sum" readonly aria-label="ملخص النتيجة"></textarea>
-   <div class="nav"><button class="btn" id="copy">انسخ النتيجة</button><button class="btn ghost" id="again">أعد التقييم</button></div>
+   <div class="nav"><button class="btn" id="copy">انسخ النتيجة</button><button class="btn ghost" id="again">أعد التقييم من البداية</button></div>
    <p class="note" id="copied" aria-live="polite"></p>
   </section>
  </div>
@@ -181,119 +176,111 @@ body.in .hero svg,body.in .facts{display:none}body.in .band.top{padding-block:14
 
 <script>
 {
-const C={"title": "تقييم المسار الأول: أدوات الكهرباء", "sub": "المستوى المنخفض · بعد لعبة «رحلة الشرارة»", "facts": ["5 أسئلة", "تغذية راجعة فورية", "تتقن بـ 4 إجابات صحيحة"], "retry": {"url": "../path1/", "label": "أعد لعبة «رحلة الشرارة»"}, "data": {"questions": [{"n": 1, "text": "في غرفة مظلمة، أيّ أداة تساعدنا على الرؤية عندما تصل إليها الكهرباء؟", "opts": ["السلك", "المفتاح", "المصباح", "البطارية"], "ans": 2, "why": "المصباح يُصدر الضوء عندما تصل إليه الكهرباء.", "review": "راجع صف «المصباح الكهربائي» في جدول «ما سأتعلّمه»."}, {"n": 2, "text": "أيّ أداة نستخدمها لنشغّل الكشّاف ونطفئه من دون أن ننزع البطارية؟", "opts": ["المفتاح", "السلك", "المصباح", "الغطاء"], "ans": 0, "why": "نضغط المفتاح لنشغّل الكشّاف أو نطفئه.", "review": "راجع صف «المفتاح الكهربائي»."}, {"n": 3, "text": "ما الأداة التي تعطي الطاقة الكهربائية للعبة؟", "opts": ["المصباح", "البطارية", "المفتاح", "السلك"], "ans": 1, "why": "البطارية مصدر الطاقة الكهربائية في الألعاب والأجهزة الصغيرة.", "review": "راجع صف «البطارية»."}, {"n": 4, "text": "يشبه السلكُ الكهربائي الطريقَ؛ لأنه:", "opts": ["يُصدر الضوء", "يُنتج الكهرباء", "يوقف الكهرباء دائمًا", "تسير فيه الكهرباء من مكان إلى آخر"], "ans": 3, "why": "كما تسير السيارات في الطريق، تسري الكهرباء في السلك.", "review": "راجع صف «السلك الكهربائي»."}, {"n": 5, "text": "التيار الكهربائي هو:", "opts": ["ضوء المصباح", "صوت المفتاح", "سريان الكهرباء في الأسلاك", "لون السلك"], "ans": 2, "why": "التيار الكهربائي حركة الكهرباء في الأسلاك، ولا نراه بأعيننا.", "review": "راجع صف «التيار الكهربائي»."}], "pass": "أحسنت! أتقنت أدوات الكهرباء الأساسية. انتقل الآن إلى المسار الثاني لتكمل استعدادك للدرس.", "fail": "راجع جدول «ما سأتعلّمه»، وأعد النشاط مع معلّمك، ثم أجب عن الأسئلة مرة أخرى.", "intro": "أجب عن الأسئلة الآتية، وهي مرتبة من الأسهل إلى الأصعب، ثم اضغط «تحقّق من إجاباتي»."}};
-const FIG="";
+const C={"title": "تقييم المسار الأول: أدوات الكهرباء وطريقة توصيلها", "sub": "المستوى المنخفض · بعد لعبة «رحلة الشرارة»", "facts": ["10 أسئلة: سؤال لكل مهارة فرعية", "تغذية راجعة فورية", "تنجح عندما تتقن المهارات العشر كلها"], "retry": {"url": "../path1/", "label": "افتح لعبة «رحلة الشرارة»"}, "skills": [{"id": "1-1", "n": "التيار الكهربائي", "station": "محطة «السلك»: نظارة شرارة"}, {"id": "1-2", "n": "وصول التيار إلى الجهاز", "station": "محطة «السلك»: نزع البطارية وإعادتها"}, {"id": "2-1", "n": "البطارية", "station": "محطة «البطارية»: تشغيل الأجهزة"}, {"id": "2-2", "n": "قطبا البطارية", "station": "محطة «البطارية»: تركيب البطارية في الكشّاف"}, {"id": "3-1", "n": "السلك الكهربائي", "station": "محطة «السلك»: طريق الكهرباء"}, {"id": "3-2", "n": "تتبّع السلك", "station": "ورشة التحدي: أين الانفصال؟"}, {"id": "4-1", "n": "المفتاح الكهربائي", "station": "محطة «المفتاح»: تشغيل المصباح وإيقافه"}, {"id": "4-2", "n": "وضعا المفتاح", "station": "محطة «المفتاح»: وضعا المفتاح"}, {"id": "5-1", "n": "المصباح الكهربائي", "station": "محطة «المصباح»: خيمة سلمى المظلمة"}, {"id": "5-2", "n": "نقطتا توصيل المصباح", "station": "محطة «المصباح»: نقطتا التوصيل"}], "q": [{"s": "5-1", "A": {"t": "في غرفة مظلمة، أيّ أداة تساعدنا على الرؤية عندما تصل إليها الكهرباء؟", "o": ["السلك", "المفتاح", "المصباح", "البطارية"], "a": 2, "w": "المصباح يُصدر الضوء عندما تصل إليه الكهرباء.", "r": "راجع صف «المصباح الكهربائي» في جدول «ما سأتعلّمه»، ومحطة «المصباح»: خيمة سلمى المظلمة في لعبة «رحلة الشرارة»."}, "B": {"t": "عندما تصل الكهرباء إلى المصباح، فإنه:", "o": ["يُصدر صوتًا", "يُصدر الضوء", "يتحرك من مكانه", "يُنتج الكهرباء"], "a": 1, "w": "المصباح يحوّل الطاقة الكهربائية إلى طاقة ضوئية.", "r": "راجع صف «المصباح الكهربائي» في جدول «ما سأتعلّمه»، ومحطة «المصباح»: خيمة سلمى المظلمة في لعبة «رحلة الشرارة»."}}, {"s": "2-1", "A": {"t": "ما الأداة التي تعطي الطاقة الكهربائية للعبة؟", "o": ["المصباح", "البطارية", "المفتاح", "السلك"], "a": 1, "w": "البطارية مصدر الطاقة الكهربائية في الألعاب والأجهزة الصغيرة.", "r": "راجع صف «البطارية» في جدول «ما سأتعلّمه»، ومحطة «البطارية»: تشغيل الأجهزة في لعبة «رحلة الشرارة»."}, "B": {"t": "توقفت ساعة الحائط عن العمل. ماذا نضع فيها لتعمل من جديد؟", "o": ["مصباحًا", "سلكًا", "بطارية جديدة", "مفتاحًا"], "a": 2, "w": "البطارية تعطي الساعة الطاقة الكهربائية فتعمل.", "r": "راجع صف «البطارية» في جدول «ما سأتعلّمه»، ومحطة «البطارية»: تشغيل الأجهزة في لعبة «رحلة الشرارة»."}}, {"s": "4-1", "A": {"t": "أيّ أداة نستخدمها لنشغّل الكشّاف ونطفئه من دون أن ننزع البطارية؟", "o": ["المفتاح", "السلك", "المصباح", "الغطاء"], "a": 0, "w": "نضغط المفتاح لنشغّل الكشّاف أو نطفئه.", "r": "راجع صف «المفتاح الكهربائي» في جدول «ما سأتعلّمه»، ومحطة «المفتاح»: تشغيل المصباح وإيقافه في لعبة «رحلة الشرارة»."}, "B": {"t": "يريد علي أن يطفئ مصباح غرفته قبل النوم. ماذا يستخدم؟", "o": ["البطارية", "السلك", "الطاولة", "المفتاح الكهربائي"], "a": 3, "w": "المفتاح الكهربائي يشغّل المصباح ويوقفه.", "r": "راجع صف «المفتاح الكهربائي» في جدول «ما سأتعلّمه»، ومحطة «المفتاح»: تشغيل المصباح وإيقافه في لعبة «رحلة الشرارة»."}}, {"s": "3-1", "A": {"t": "يشبه السلكُ الكهربائي الطريقَ؛ لأنه:", "o": ["يُصدر الضوء", "يُنتج الكهرباء", "يوقف الكهرباء دائمًا", "تسير فيه الكهرباء من مكان إلى آخر"], "a": 3, "w": "كما تسير السيارات في الطريق، تسري الكهرباء في السلك.", "r": "راجع صف «السلك الكهربائي» في جدول «ما سأتعلّمه»، ومحطة «السلك»: طريق الكهرباء في لعبة «رحلة الشرارة»."}, "B": {"t": "ما وظيفة السلك في الدائرة الكهربائية؟", "o": ["ينقل الكهرباء من البطارية إلى المصباح", "يُصدر الضوء", "يخزّن الكهرباء", "يغيّر لون الضوء"], "a": 0, "w": "السلك طريق الكهرباء: ينقلها من البطارية إلى المصباح.", "r": "راجع صف «السلك الكهربائي» في جدول «ما سأتعلّمه»، ومحطة «السلك»: طريق الكهرباء في لعبة «رحلة الشرارة»."}}, {"s": "1-1", "A": {"t": "التيار الكهربائي هو:", "o": ["ضوء المصباح", "صوت المفتاح", "سريان الكهرباء في الأسلاك", "لون السلك"], "a": 2, "w": "التيار الكهربائي حركة الكهرباء في الأسلاك، ولا نراه بأعيننا.", "r": "راجع صف «التيار الكهربائي» في جدول «ما سأتعلّمه»، ومحطة «السلك»: نظارة شرارة في لعبة «رحلة الشرارة»."}, "B": {"t": "أضاء المصباح، لكننا لا نرى الكهرباء وهي تتحرك في السلك. ماذا نسمّي حركة الكهرباء في الأسلاك؟", "o": ["الضوء", "التيار الكهربائي", "البطارية", "المفتاح"], "a": 1, "w": "سريان الكهرباء في الأسلاك اسمه التيار الكهربائي، ونرى أثره ولا نراه.", "r": "راجع صف «التيار الكهربائي» في جدول «ما سأتعلّمه»، ومحطة «السلك»: نظارة شرارة في لعبة «رحلة الشرارة»."}}, {"s": "2-2", "A": {"t": "أيّ علامة نجدها على الطرف الموجب للبطارية؟", "o": ["(+)", "(−)", "(×)", "(=)"], "a": 0, "w": "يحمل الطرف الموجب العلامة (+)، ويحمل الطرف السالب العلامة (−).", "r": "راجع صف «قطبا البطارية» في جدول «ما سأتعلّمه»، ومحطة «البطارية»: تركيب البطارية في الكشّاف في لعبة «رحلة الشرارة»."}, "B": {"t": "عند تركيب البطارية في الكشّاف، أين نضع طرفها الموجب (+)؟", "o": ["عند العلامة (−)", "في أي اتجاه", "عند العلامة (+) المرسومة في مكانها", "خارج الكشّاف"], "a": 2, "w": "نطابق (+) مع (+)، و(−) مع (−).", "r": "راجع صف «قطبا البطارية» في جدول «ما سأتعلّمه»، ومحطة «البطارية»: تركيب البطارية في الكشّاف في لعبة «رحلة الشرارة»."}}, {"s": "1-2", "A": {"t": "نزعت سارة البطارية من لعبتها فتوقفت. لماذا توقفت اللعبة؟", "o": ["لأن اللعبة أصبحت أخفّ", "لأن الغرفة مظلمة", "لأن لون اللعبة تغيّر", "لأن التيار الكهربائي لم يعد يصل إليها"], "a": 3, "w": "يعمل الجهاز عندما يصل إليه التيار من مصدر، وبلا بطارية لا مصدر له.", "r": "راجع صف «وصول التيار إلى الجهاز» في جدول «ما سأتعلّمه»، ومحطة «السلك»: نزع البطارية وإعادتها في لعبة «رحلة الشرارة»."}, "B": {"t": "أيّ الأجهزة الآتية يصل إليه التيار الكهربائي فيعمل؟", "o": ["مروحة غير موصولة بالمقبس", "كشّاف نُزعت منه البطارية", "ساعة فيها بطارية جديدة", "مذياع نُزعت بطاريته"], "a": 2, "w": "الساعة فيها مصدر هو البطارية، فيصل إليها التيار فتعمل.", "r": "راجع صف «وصول التيار إلى الجهاز» في جدول «ما سأتعلّمه»، ومحطة «السلك»: نزع البطارية وإعادتها في لعبة «رحلة الشرارة»."}}, {"s": "4-2", "A": {"t": "انظر إلى الشكل. أيّ المفتاحين في وضع الإيقاف (مفتوح)؟", "fig": "sw21", "o": ["المفتاح (1)", "المفتاح (2)", "كلاهما", "لا أحد منهما"], "a": 1, "w": "قطعة المفتاح (2) المعدنية مرفوعة لا تلمس الطرف الآخر، فهو مفتوح. والمفتاح (1) مغلق.", "r": "راجع صف «وضعا المفتاح» في جدول «ما سأتعلّمه»، ومحطة «المفتاح»: وضعا المفتاح في لعبة «رحلة الشرارة»."}, "B": {"t": "عندما يكون المفتاح في وضع التشغيل (مغلقًا)، فإن قطعته المعدنية:", "o": ["مرفوعة لا تلمس الطرف الآخر", "تلمس الطرفين فتعبر الكهرباء", "مكسورة", "ملفوفة بشريط لاصق"], "a": 1, "w": "في وضع التشغيل (مغلق) تلمس القطعة المعدنية الطرفين، فتعبر الكهرباء.", "r": "راجع صف «وضعا المفتاح» في جدول «ما سأتعلّمه»، ومحطة «المفتاح»: وضعا المفتاح في لعبة «رحلة الشرارة»."}}, {"s": "5-2", "A": {"t": "كم نقطة توصيل يحتاجها المصباح ليتصل بالأسلاك؟", "o": ["نقطة واحدة", "ثلاث نقاط", "نقطتان", "لا يحتاج إلى نقاط توصيل"], "a": 2, "w": "تدخل الكهرباء إلى المصباح من نقطة وتخرج من الأخرى.", "r": "راجع صف «نقطتا توصيل المصباح» في جدول «ما سأتعلّمه»، ومحطة «المصباح»: نقطتا التوصيل في لعبة «رحلة الشرارة»."}, "B": {"t": "وصل خالد سلكًا واحدًا فقط بالمصباح، فلم يضئ. ماذا يجب أن يفعل؟", "o": ["يصل سلكًا ثانيًا بنقطة التوصيل الأخرى", "يزيل السلك", "يغيّر لون المصباح", "ينزع البطارية"], "a": 0, "w": "للمصباح نقطتا توصيل، ولا يضيء إلا إذا اتصل سلك بكل منهما.", "r": "راجع صف «نقطتا توصيل المصباح» في جدول «ما سأتعلّمه»، ومحطة «المصباح»: نقطتا التوصيل في لعبة «رحلة الشرارة»."}}, {"s": "3-2", "A": {"t": "تتبّع السلك في الشكل من الطرف الموجب (+) للبطارية. عند أيّ رقم يوجد انفصال (فراغ) في السلك؟", "fig": "gap1", "o": ["عند الرقم (1)", "عند الرقم (2)", "عند الرقم (3)", "عند الرقم (4)"], "a": 0, "w": "عند الرقم (1) ينتهي السلك قبل المفتاح ولا يلمسه، فلا تعبر الكهرباء.", "r": "راجع صف «تتبّع السلك» في جدول «ما سأتعلّمه»، وورشة التحدي: أين الانفصال؟ في لعبة «رحلة الشرارة»."}, "B": {"t": "تتبّع السلك في هذا الشكل من الطرف الموجب (+) للبطارية. عند أيّ رقم يوجد انفصال (فراغ)؟", "fig": "gap4", "o": ["عند الرقم (1)", "عند الرقم (2)", "عند الرقم (3)", "عند الرقم (4)"], "a": 3, "w": "عند الرقم (4) في السلك فراغ، فلا تعبر الكهرباء إلى البطارية.", "r": "راجع صف «تتبّع السلك» في جدول «ما سأتعلّمه»، وورشة التحدي: أين الانفصال؟ في لعبة «رحلة الشرارة»."}}], "pass": "أحسنت! أتقنت المهارات الفرعية العشر كلها، فأصبحت مستعدًا للدرس. انتقل الآن إلى واجهة الهدف التعليمي.", "fail": "لم تُتقن بعد كل المهارات العشر. راجع المهارات التي أخطأت فيها في جدول «ما سأتعلّمه» وفي محطتها من لعبة «رحلة الشرارة»، ثم أجب عن سؤال جديد لكل منها."};
 const L=["أ","ب","ج","د"];
 const $=id=>document.getElementById(id);
-const D=C.data,QS=D.questions,N=QS.length;
+const AR=n=>String(n).replace(/\d/g,c=>"٠١٢٣٤٥٦٧٨٩"[c]);
+const ID=s=>"\u2066"+s+"\u2069"; // keep "3-2" left-to-right inside Arabic text
+const CNT=(n,one,two,many)=>n===1?one:n===2?two:AR(n)+" "+many;
+const SKN={};C.skills.forEach(s=>SKN[s.id]=s);
+// ----- figures (drawn in code)
+function battery(x,y){return `<g transform="translate(${x} ${y})"><rect x="-10" y="-82" width="20" height="12" rx="3" fill="#cfd6e4" stroke="#2a2f45" stroke-width="3"/><rect x="-30" y="-72" width="60" height="140" rx="14" fill="#3a95ec" stroke="#132056" stroke-width="3.5"/><path d="M-30,-44 V-58 Q-30,-72 -16,-72 H16 Q30,-72 30,-58 V-44 Z" fill="#f3a640" stroke="#132056" stroke-width="3.5"/><text x="0" y="-48" font-size="26" font-weight="800" fill="#fff" stroke="#132056" stroke-width="1" text-anchor="middle">+</text><text x="0" y="58" font-size="28" font-weight="800" fill="#fff" stroke="#132056" stroke-width="1" text-anchor="middle">−</text></g>`}
+function lamp(x,y){return `<g transform="translate(${x} ${y})"><rect x="-36" y="0" width="72" height="22" rx="7" fill="#2f3a6b" stroke="#141b3d" stroke-width="3"/><circle cx="-24" cy="11" r="6" fill="#e8a25a" stroke="#6b3d12" stroke-width="2"/><circle cx="24" cy="11" r="6" fill="#e8a25a" stroke="#6b3d12" stroke-width="2"/><rect x="-13" y="-16" width="26" height="16" rx="3" fill="#cfd6e4" stroke="#3a4157" stroke-width="2.5"/><path d="M-13,-16 C-13,-24 -30,-30 -30,-50 A30,30 0 1 1 30,-50 C30,-30 13,-24 13,-16 Z" fill="#e6f1ff" stroke="#5a6b8c" stroke-width="3"/><path d="M-6,-16 V-40 M6,-16 V-40 M-6,-40 q3,-7 6,0 q3,-7 6,0" fill="none" stroke="#7c6a58" stroke-width="2.5"/></g>`}
+function sw(x,y,open,k=1){const lev=open?`rotate(34 42 0)`:"";return `<g transform="translate(${x} ${y}) scale(${k})"><rect x="-62" y="-16" width="124" height="32" rx="10" fill="#7a5cf0" stroke="#2b1d5c" stroke-width="3"/><circle cx="-42" cy="0" r="9" fill="#e8a25a" stroke="#6b3d12" stroke-width="2.5"/><circle cx="42" cy="0" r="9" fill="#e8a25a" stroke="#6b3d12" stroke-width="2.5"/><g transform="${lev}"><rect x="-50" y="-5" width="94" height="10" rx="5" fill="#dfe3ea" stroke="#3a4157" stroke-width="2.5"/><circle cx="-54" cy="0" r="11" fill="#ff5d6c" stroke="#7a1f2a" stroke-width="2.5"/></g><circle cx="42" cy="0" r="4" fill="#3a4157"/></g>`}
+const W=(d,c)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`;
+const SP={1:{x:400,y:40,v:0,bx:400,by:14},2:{x:60,y:130,v:1,bx:32,by:130},3:{x:290,y:270,v:0,bx:290,by:296},4:{x:470,y:245,v:1,bx:440,by:250}};
+function gap(sp){const g=`<rect x="-15" y="-9" width="30" height="18" fill="#fff"/><rect x="-19" y="-4" width="7" height="8" rx="2" fill="#e8a25a"/><rect x="12" y="-4" width="7" height="8" rx="2" fill="#e8a25a"/>`;return `<g transform="translate(${sp.x} ${sp.y})${sp.v?" rotate(90)":""}">${g}</g>`}
+function circuitFig(k){const s=SP[k];return `<svg viewBox="0 0 560 312" role="img" aria-label="دائرة كهربائية فيها بطارية ومفتاح مغلق ومصباح، ومواضع مرقّمة من 1 إلى 4، وفي أحد المواضع انفصال (فراغ) في السلك"><rect width="560" height="312" fill="#fff"/>`+
+ W("M470,78 V40 H325","#c8322a")+W("M235,42 H60 V211 H82","#c8322a")+W("M128,211 V270 H470 V220","#1f2236")+gap(s)+sw(280,42,false)+lamp(105,200)+battery(470,150)+
+ [1,2,3,4].map(n=>`<g transform="translate(${SP[n].bx} ${SP[n].by})"><circle r="14" fill="#ffd23f" stroke="#7a4a00" stroke-width="2.5"/><text y="6" font-size="17" font-weight="800" text-anchor="middle" fill="#2a1700">${n}</text></g>`).join("")+`</svg>`}
+function switchesFig(){return `<svg viewBox="0 0 560 200" role="img" aria-label="مفتاحان: المفتاح (1) ذراعه المعدنية نازلة تلمس الطرفين، والمفتاح (2) ذراعه المعدنية مرفوعة لا تلمس الطرف الآخر"><rect width="560" height="200" fill="#fff"/>`+sw(420,118,false,1.6)+sw(140,118,true,1.6)+
+ [[420,1],[140,2]].map(([x,n])=>`<text x="${x}" y="188" font-size="22" font-weight="800" text-anchor="middle" fill="#14212b">المفتاح (${n})</text>`).join("")+`</svg>`}
+const FIG={sw21:switchesFig,gap1:()=>circuitFig(1),gap4:()=>circuitFig(4)};
+// ----- state
 let st;
-function fresh(){st={name:"",i:0,ans:Array(N).fill(null),done:Array(N).fill(false),expl:"",level:null,strokes:[]}}
+function fresh(){st={name:"",round:1,list:[],i:0,ans:[],done:[],m:{},hist:[]}}
+// m[skill] = round in which it was mastered; hist = [{round, skill, ver, ok}]
+function startRound(skills){st.list=skills.map(s=>{const q=C.q.find(x=>x.s===s);const ver=st.round%2?"A":"B";return {s,ver,...q[ver]}});st.i=0;st.ans=Array(st.list.length).fill(null);st.done=Array(st.list.length).fill(false)}
 fresh();
-document.title=C.title;$("ttl").textContent=C.title;$("sub").textContent=C.sub;$("intro").textContent=D.intro;
+document.title=C.title;$("ttl").textContent=C.title;$("sub").textContent=C.sub;
 $("facts").innerHTML=C.facts.map(f=>"<li>"+f+"</li>").join("");
-const isOpen=i=>!QS[i].opts.length;
 function show(v){for(const k of ["start","q","res"])$("v-"+k).hidden=k!==v;document.body.classList.toggle("in",v!=="start");window.scrollTo(0,0)}
-function correct(i){return isOpen(i)?st.level===0:st.ans[i]===QS[i].ans}
-function pips(){$("pips").innerHTML=QS.map((q,i)=>"<i class='"+(st.done[i]?(correct(i)?"ok":"no"):"")+(i===st.i?" cur":"")+"'></i>").join("")}
+const N=()=>st.list.length;
+function pips(){$("pips").innerHTML=st.list.map((q,i)=>"<i class='"+(st.done[i]?(st.ans[i]===q.a?"ok":"no"):"")+(i===st.i?" cur":"")+"'></i>").join("")}
 function renderQ(){
- stop();const i=st.i,q=QS[i];
- $("count").textContent="السؤال "+(i+1)+" من "+N;
- $("prog").style.width=((i+1)/N*100)+"%";pips();
- $("qt").textContent=q.text;
- const f=C.figFor&&C.figFor.includes(q.n);$("fig").hidden=!f;if(f){$("figimg").src=FIG;$("figimg").alt=C.figAlt}
- $("opts").hidden=isOpen(i);$("open").hidden=!isOpen(i);$("fb").innerHTML="";
- if(isOpen(i)){renderOpen();}
- else{
-  $("opts").innerHTML="";
-  q.opts.forEach((o,k)=>{const b=document.createElement("button");b.className="opt";b.type="button";b.dataset.k=k;
-   b.innerHTML="<b>"+L[k]+"</b><span></span><span class='mk' aria-hidden='true'></span>";b.children[1].textContent=o;
-   b.setAttribute("aria-pressed",String(st.ans[i]===k));b.onclick=()=>pick(k);$("opts").appendChild(b)});
-  if(st.done[i])reveal();
- }
+ stop();const i=st.i,q=st.list[i];
+ $("count").textContent="السؤال "+AR(i+1)+" من "+AR(N());
+ $("skill").textContent="المهارة "+ID(q.s)+": "+SKN[q.s].n;
+ $("rnd").hidden=st.round===1;$("rnd").textContent="أسئلة جديدة للمهارات التي لم تُتقنها بعد";
+ $("prog").style.width=((i+1)/N()*100)+"%";pips();
+ $("qt").textContent=q.t;
+ if(q.fig){$("fig").hidden=false;$("fig").innerHTML=FIG[q.fig]()}else{$("fig").hidden=true;$("fig").innerHTML=""}
+ $("fb").innerHTML="";$("opts").innerHTML="";
+ q.o.forEach((o,k)=>{const b=document.createElement("button");b.className="opt";b.type="button";b.dataset.k=k;
+  b.innerHTML="<b>"+L[k]+"</b><span></span><span class='mk' aria-hidden='true'></span>";b.children[1].textContent=o;
+  b.setAttribute("aria-pressed",String(st.ans[i]===k));b.onclick=()=>pick(k);$("opts").appendChild(b)});
+ if(st.done[i])reveal();
  $("prev").style.visibility=i===0?"hidden":"visible";
  actState();
 }
-function actState(){
- const i=st.i,last=i===N-1;
- if(isOpen(i)){$("act").textContent=last?"اعرض نتيجتي":"التالي";$("act").disabled=st.level===null;return}
+function actState(){const i=st.i,last=i===N()-1;
  if(!st.done[i]){$("act").textContent="تحقّق";$("act").disabled=st.ans[i]===null}
- else{$("act").textContent=last?"اعرض نتيجتي":"السؤال التالي";$("act").disabled=false}
-}
+ else{$("act").textContent=last?"اعرض نتيجتي":"السؤال التالي";$("act").disabled=false}}
 function pick(k){const i=st.i;if(st.done[i])return;st.ans[i]=k;for(const b of $("opts").children)b.setAttribute("aria-pressed",String(+b.dataset.k===k));actState()}
 function reveal(){
- const i=st.i,q=QS[i],ok=st.ans[i]===q.ans;
+ const i=st.i,q=st.list[i],ok=st.ans[i]===q.a;
  for(const b of $("opts").children){const k=+b.dataset.k;b.disabled=true;
-  if(k===q.ans){b.classList.add("right");b.querySelector(".mk").textContent="✓"}
+  if(k===q.a){b.classList.add("right");b.querySelector(".mk").textContent="✓"}
   else if(k===st.ans[i]){b.classList.add("wrong");b.querySelector(".mk").textContent="✗"}}
- const ca="("+L[q.ans]+") "+q.opts[q.ans];
  $("fb").innerHTML="<div class='fb "+(ok?"ok":"no")+"'><h3>"+(ok?"إجابة صحيحة، أحسنت!":"ليست الإجابة الصحيحة هذه المرة")+"</h3>"+
-  (ok?"":"<p><strong>الإجابة الصحيحة: </strong><span id='ca'></span></p>")+"<p id='why'></p>"+(!ok&&q.review?"<p><strong>إن أخطأت: </strong><span id='rv'></span></p>":"")+"</div>";
- if(!ok)$("ca").textContent=ca;$("why").textContent=q.why;if(!ok&&q.review)$("rv").textContent=q.review;
- pips();
+  (ok?"":"<p><strong>الإجابة الصحيحة: </strong><span id='ca'></span></p>")+"<p id='why'></p>"+(ok?"":"<p><strong>للمراجعة: </strong><span id='rv'></span></p>")+"</div>";
+ if(!ok){$("ca").textContent="("+L[q.a]+") "+q.o[q.a];$("rv").textContent=q.r}
+ $("why").textContent=q.w;pips();
 }
-function act(){
- const i=st.i;
- if(!isOpen(i)&&!st.done[i]){st.done[i]=true;reveal();actState();return}
- if(isOpen(i)){st.done[i]=true}
- if(i<N-1){st.i++;renderQ()}else result();
-}
-// ----- open question (goal Q5) -----
-let ctx,drawing=false,cur=null,color="#14212b";
-function renderOpen(){
- $("expl").value=st.expl;
- $("modelbox").hidden=!st.cmp;$("model").textContent=D.model||"";
- $("levels").innerHTML="";
- (D.rubric||[]).forEach((r,k)=>{const b=document.createElement("button");b.type="button";b.className="level";b.setAttribute("aria-pressed",String(st.level===k));
-  b.innerHTML="<strong></strong><span></span>";b.children[0].textContent=r[0];b.children[1].textContent=r[1];
-  b.onclick=()=>{st.level=k;for(const c of $("levels").children)c.setAttribute("aria-pressed",String(c===b));actState()};$("levels").appendChild(b)});
- ctx=$("pad").getContext("2d");redraw();
-}
-function redraw(){if(!ctx)return;ctx.fillStyle="#fffdf5";ctx.fillRect(0,0,1200,750);ctx.lineCap="round";ctx.lineJoin="round";
- for(const s of st.strokes){ctx.strokeStyle=s.c;ctx.lineWidth=s.c==="#14212b"?9:14;ctx.beginPath();s.p.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));if(s.p.length===1)ctx.lineTo(s.p[0][0]+.1,s.p[0][1]);ctx.stroke()}}
-function pt(e){const r=$("pad").getBoundingClientRect();return[(e.clientX-r.left)/r.width*1200,(e.clientY-r.top)/r.height*750]}
-$("pad").addEventListener("pointerdown",e=>{drawing=true;$("pad").setPointerCapture(e.pointerId);cur={c:color,p:[pt(e)]};st.strokes.push(cur);redraw()});
-$("pad").addEventListener("pointermove",e=>{if(!drawing)return;cur.p.push(pt(e));redraw()});
-const end=()=>{drawing=false;cur=null};$("pad").addEventListener("pointerup",end);$("pad").addEventListener("pointercancel",end);
-for(const t of document.querySelectorAll(".tool[data-c]"))t.onclick=()=>{color=t.dataset.c;for(const u of document.querySelectorAll(".tool[data-c]"))u.setAttribute("aria-pressed",String(u===t))};
-$("undo").onclick=()=>{st.strokes.pop();redraw()};$("clr").onclick=()=>{st.strokes=[];redraw()};
-$("expl").addEventListener("input",()=>{st.expl=$("expl").value});
-$("cmp").onclick=()=>{st.cmp=true;$("modelbox").hidden=false;$("modelbox").scrollIntoView({behavior:"smooth",block:"start"})};
-// ----- speech -----
+function act(){const i=st.i;
+ if(!st.done[i]){st.done[i]=true;const q=st.list[i],ok=st.ans[i]===q.a;st.hist.push({round:st.round,s:q.s,ver:q.ver,ok});if(ok&&!st.m[q.s])st.m[q.s]=st.round;reveal();actState();return}
+ if(i<N()-1){st.i++;renderQ()}else result()}
+// ----- speech
 function stop(){try{speechSynthesis.cancel()}catch(e){}}
-function speak(){stop();const q=QS[st.i];let t=q.text;q.opts.forEach((o,k)=>t+=". "+L[k]+": "+o);
+function speak(){stop();const q=st.list[st.i];let t=q.t;q.o.forEach((o,k)=>t+=". "+L[k]+": "+o);
  const u=new SpeechSynthesisUtterance(t);u.lang="ar";u.rate=.9;const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith("ar"));if(v)u.voice=v;speechSynthesis.speak(u)}
 if("speechSynthesis" in window){$("say").hidden=false;$("say").onclick=speak}
-// ----- result -----
+// ----- result: mastery of each of the 10 sub-skills
+function missing(){return C.skills.map(s=>s.id).filter(id=>!st.m[id])}
 function result(){
  stop();show("res");
- const sc=QS.reduce((a,q,i)=>a+(correct(i)?1:0),0),pass=sc>=4;
- $("sc").textContent=sc;
+ const miss=missing(),got=10-miss.length,pass=miss.length===0;
+ $("sc").textContent=AR(got);
  $("rh").textContent=(st.name?st.name+"، ":"")+(pass?"أحسنت!":"أنت على الطريق الصحيح");
- $("rs").textContent=sc+" إجابات صحيحة من "+N+".";
+ $("rs").textContent="أتقنت "+AR(got)+" من "+AR(10)+" مهارات فرعية"+(st.round>1?" (بعد "+CNT(st.round,"جولة","جولتين","جولات")+")":"")+".";
  const v=$("verdict");v.className="verdict "+(pass?"ok":"no");
- v.innerHTML="<h3>"+(pass?"أتقنت هذا التقييم":"تحتاج إلى مراجعة قصيرة")+"</h3><p id='vm'></p><div class='nav' id='vb' style='justify-content:flex-start'></div>";
- $("vm").textContent=pass?D.pass:D.fail;
- if(C.retry){const a=document.createElement("a");a.className="btn"+(pass?" ghost":"");a.href=C.retry.url;a.target="_blank";a.rel="noopener";a.textContent=C.retry.label;$("vb").appendChild(a)}
- const rb=document.createElement("button");rb.className="btn ghost";rb.type="button";rb.textContent="أعد الإجابة عن الأسئلة";rb.onclick=retry;$("vb").appendChild(rb);
- $("rev").innerHTML="";
- QS.forEach((q,i)=>{const ok=correct(i),li=document.createElement("li");
-  li.innerHTML="<b class='"+(ok?"ok":"no")+"' aria-label='"+(ok?"صحيحة":"خطأ")+"'>"+(ok?"✓":"✗")+"</b><div><strong></strong><div class='note'></div></div>";
-  li.querySelector("strong").textContent="السؤال "+(i+1)+": "+q.text;
-  li.querySelector(".note").textContent=isOpen(i)?("مستوى إجابتك: "+(st.level===null?"لم يُحدَّد":D.rubric[st.level][0])):("الإجابة الصحيحة: ("+L[q.ans]+") "+q.opts[q.ans]+(ok?"":"، وإجابتك: "+(st.ans[i]===null?"—":"("+L[st.ans[i]]+") "+q.opts[st.ans[i]])));
-  $("rev").appendChild(li)});
- const lines=[C.title,"التلميذ: "+(st.name||"—"),"الدرجة: "+sc+" من "+N+" — "+(pass?"أتقن":"يحتاج إلى مراجعة"),
-  "الإجابات: "+QS.map((q,i)=>(i+1)+(correct(i)?"✓":"✗")).join(" ")];
- if(QS.some((q,i)=>isOpen(i)))lines.push("تفسير السؤال المفتوح: "+(st.expl||"—"),"مستوى الإجابة (تقدير ذاتي): "+(st.level===null?"—":D.rubric[st.level][0]));
+ v.innerHTML="<h3>"+(pass?"نجحت: أتقنت المهارات العشر كلها":"لم تنجح بعد: بقيت "+CNT(miss.length,"مهارة واحدة","مهارتان","مهارات"))+"</h3><p id='vm'></p><ul id='vlist' style='margin:.3em 0 .6em;padding-inline-start:1.2em'></ul><div class='nav' id='vb' style='justify-content:flex-start'></div>";
+ $("vm").textContent=pass?C.pass:C.fail;
+ miss.forEach(id=>{const li=document.createElement("li");li.textContent=ID(id)+" "+SKN[id].n+": راجع "+SKN[id].station+".";$("vlist").appendChild(li)});
+ if(!pass){const nb=document.createElement("button");nb.className="btn";nb.type="button";nb.id="nextRound";nb.textContent=miss.length===1?"أجب عن سؤال جديد للمهارة التي لم تُتقنها":"أجب عن أسئلة جديدة للمهارات التي لم تُتقنها ("+AR(miss.length)+")";nb.onclick=()=>{st.round++;startRound(missing());show("q");renderQ()};$("vb").appendChild(nb)}
+ const a=document.createElement("a");a.className="btn ghost";a.href=C.retry.url;a.target="_blank";a.rel="noopener";a.textContent=C.retry.label;$("vb").appendChild(a);
+ $("skl").innerHTML="";
+ C.skills.forEach(s=>{const r=st.m[s.id],li=document.createElement("li");li.className=r?"ok":"no";
+  li.innerHTML="<span class='id'></span><div><b></b><small></small></div><em></em>";
+  li.querySelector(".id").textContent=s.id;li.querySelector("b").textContent=s.n;
+  li.querySelector("small").textContent=r?"":"راجع "+s.station+" في اللعبة.";
+  li.querySelector("em").textContent=r?(r===1?"✓ أتقنتها":"✓ أتقنتها بعد المراجعة"):"✗ لم تُتقنها بعد";
+  $("skl").appendChild(li)});
+ const tries=id=>st.hist.filter(h=>h.s===id).length;
+ const lines=[C.title,"التلميذ: "+(st.name||"—"),"النتيجة: أتقن "+got+" من 10 مهارات فرعية — "+(pass?"نجح (أتقن المهارات كلها)":"لم ينجح بعد"),"عدد الجولات: "+st.round,
+  ...C.skills.map(s=>"- "+ID(s.id)+" "+s.n+": "+(st.m[s.id]?(st.m[s.id]===1?"أتقنها من السؤال الأول":"أتقنها في الجولة "+st.m[s.id]):"لم يُتقنها بعد")+" ("+(tries(s.id)===1?"سؤال واحد":tries(s.id)===2?"سؤالان":tries(s.id)+" أسئلة")+")"),
+  pass?"الخطوة التالية: واجهة الهدف التعليمي.":"الخطوة التالية: مراجعة المهارات الناقصة في اللعبة، ثم أسئلة جديدة لها."];
  $("sum").value=lines.join("\n");
 }
-function retry(){const n=st.name;fresh();st.name=n;show("q");renderQ()}
-$("go").onclick=()=>{st.name=$("name").value.trim();show("q");renderQ()};
+function restart(){const n=st.name;fresh();st.name=n;startRound(C.skills.map(s=>s.id).sort((a,b)=>C.q.findIndex(q=>q.s===a)-C.q.findIndex(q=>q.s===b)));show("q");renderQ()}
+$("go").onclick=()=>{st.name=$("name").value.trim();restart()};
 $("name").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
 $("act").onclick=act;
 $("prev").onclick=()=>{if(st.i>0){st.i--;renderQ()}};
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("sum").value);$("copied").textContent="نُسخت النتيجة."}catch(e){$("sum").select();$("copied").textContent="حدّد النص وانسخه يدويًا."}};
 $("again").onclick=()=>{fresh();$("name").value="";show("start")};
-document.addEventListener("keydown",e=>{if($("v-q").hidden||isOpen(st.i)||e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA")return;const k="1234".indexOf(e.key);if(k>=0&&!st.done[st.i]&&k<QS[st.i].opts.length)pick(k);if(e.key==="Enter"&&!$("act").disabled)act()});
+document.addEventListener("keydown",e=>{if($("v-q").hidden||e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA")return;const k="1234".indexOf(e.key);if(k>=0&&!st.done[st.i])pick(k);if(e.key==="Enter"&&!$("act").disabled)act()});
+window.__q={get st(){return st},C};
 }
 </script>
 </body>

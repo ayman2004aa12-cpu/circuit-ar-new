@@ -1,11 +1,11 @@
 // «رحلة الشرارة» — the five stations. Each one is a short script: show, tell, let the child act, check, reward.
-import * as A from './art.js';
-import {sfx, voice} from './audio.js';
+import * as A from './art.js?v=20261216';
+import {sfx, voice} from './audio.js?v=20261216';
 import {
   S, $, el, AR, W, anim, live, ease, setScene, q, qa, g, place, setOn, toSvg, pathTool, say, line, nextBtn, actionBtn, clearActions,
   ring, tapOn, sparkle, floatWord, label, ask, giveCard, award, recordSkill, burst, makeDraggable, returnHome, flyTo,
   currentFlow, loops, lerp, clamp, dist, toast,
-} from './core.js';
+} from './core.js?v=20261216';
 
 const hi = () => (S.name ? `يا ${S.name}` : '');
 
@@ -113,7 +113,95 @@ export async function stationBattery() {
       {label: 'المفتاح', icon: 'switch', why: 'المفتاح يشغّل ويوقف، لكنه لا يعطي الطاقة. تذكّر: ماذا سحبتَ إلى جهاز التحكم؟'},
     ],
   });
+  await batteryPoles();
+  await ask({
+    q: 'كيف نركّب البطارية في الكشّاف أو جهاز التحكم؟', skill: '2-2',
+    opts: [
+      {label: 'نطابق (+) مع (+) و(−) مع (−)', icon: 'battRight', ok: true, why: 'الطرف الموجب (+) عند علامة (+)، والطرف السالب (−) عند علامة (−).'},
+      {label: 'نضع (+) عند علامة (−)', icon: 'battWrong', why: 'هكذا لا يعمل الجهاز. تذكّر: أين وضعتَ الطرف الموجب (+) حتى أضاء الكشّاف؟'},
+      {label: 'نضعها في أي اتجاه', icon: 'battAny', why: 'الاتجاه مهم! تذكّر: كم مرة قلبتَ البطارية حتى طابقت العلامات؟'},
+    ],
+  });
   await giveCard('battery');
+}
+
+// ---- 2-2: the two ends of the battery, then put it in Salma's flashlight the right way
+async function batteryPoles() {
+  setScene(`
+    <rect width="1000" height="560" fill="url(#gRoom)"/>
+    <rect x="0" y="452" width="1000" height="108" fill="#5b3b22"/>
+    <path d="M0,480 H1000 M0,512 H1000 M0,540 H1000" stroke="#4a2f1a" stroke-width="3"/>
+    <g id="parts"></g><g id="hits"></g><g id="actors"></g>
+  `, {theme: 'room', title: 'بيت الطاقة: طرفا البطارية', num: '١'});
+  const big = g(A.battery(), '', q('#parts')); place(big, 500, 270, 1.25);
+  const sh = g(A.shirara(), 'sh-scene', q('#actors')); place(sh, 800, 150, 0.7);
+  sparkle(800, 150);
+  await line('انظر جيدًا إلى البطارية: لها طرفان، وعلى كل طرف علامة.');
+
+  const hit = (x, y) => { const n = g('<circle r="66" fill="#fff" fill-opacity="0"/>', 'pole-hit', q('#hits')); place(n, x, y); return n; };
+  const plusHit = hit(500, 178), minusHit = hit(500, 372);
+  const tapPole = async (want, other, otherSay) => {
+    const wrong = () => { sfx.bad(); say(otherSay); };
+    other.addEventListener('click', wrong);
+    await tapOn(want);
+    other.removeEventListener('click', wrong);
+  };
+  say('المس الطرف الموجب (+) للبطارية.');
+  await tapPole(plusHit, minusHit, 'هذا الطرف السالب، وعلامته (−). ابحث عن علامة (+).');
+  sfx.good(); sparkle(500, 160, {n: 14}); label(680, 186, 'الطرف الموجب (+)');
+  say('أحسنت! الآن المس الطرف السالب (−).');
+  await tapPole(minusHit, plusHit, 'هذا الطرف الموجب، وعلامته (+). ابحث عن علامة (−).');
+  sfx.good(); sparkle(500, 380, {n: 14}); label(680, 388, 'الطرف السالب (−)');
+  await line('للبطارية طرفان: الطرف الموجب وعلامته (+)، والطرف السالب وعلامته (−).');
+
+  // Salma's flashlight: the battery must go in the right way round
+  qa('.lbl').forEach(n => n.remove()); plusHit.remove(); minusHit.remove();
+  await anim(350, k => { big.style.opacity = String(1 - k); });
+  big.remove();
+  const fl = g(A.flashlight(), '', q('#parts')); place(fl, 330, 120, 0.85);
+  const slot = g(A.battSlot(), '', q('#parts')); place(slot, 420, 330);
+  label(420, 446, 'مكان البطارية في الكشّاف', 'small');
+  const bi = g(A.batteryH(), 'drag-batt', q('#parts'));
+  const flip = bi.querySelector('.flip');
+  let rot = 180; flip.setAttribute('transform', 'rotate(180)');
+  const item = {node: bi, x: 800, y: 330, hx: 800, hy: 330, s: 0.88};
+  place(bi, item.x, item.y, item.s);
+  const target = {x: 420, y: 330, r: 170, accepts: () => true};
+  target.hl = g('<rect x="-150" y="-60" width="300" height="120" rx="20" class="drop-hl" fill="#fff" fill-opacity="0" stroke="#fff3a0" stroke-width="4" stroke-dasharray="10 10"/>', 'drop-zone', q('#parts'));
+  place(target.hl, 420, 330);
+  place(sh, 880, 150, 0.62);
+  await line('هذا كشّاف سلمى، وهذا مكان البطارية فيه. انظر إلى العلامتين: (−) عند النابض، و(+) في الجهة الأخرى.');
+  say('ركّب البطارية: طابِق (+) مع (+)، و(−) مع (−). اقلب البطارية إن احتجت، ثم اسحبها إلى مكانها.');
+  const flipBtn = actionBtn('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 2v5h-5M6 22v-5h5"/></svg><span>اقلب البطارية</span>', 'btn-secondary btn-xl flip-btn');
+  let flipping = false;
+  flipBtn.addEventListener('click', async () => {
+    if (flipping || item.locked) return;
+    flipping = true; sfx.whoosh();
+    const from = rot; rot = (rot + 180) % 360;
+    await anim(380, k => flip.setAttribute('transform', `rotate(${(from + 180 * k).toFixed(1)})`));
+    flip.setAttribute('transform', `rotate(${rot})`);
+    flipping = false;
+  });
+  S.poles = {misses: 0};
+  await new Promise(resolve => {
+    makeDraggable([item], [target], {
+      onDrop: async (it, t) => {
+        if (!t) { await returnHome(it); return; }
+        if (rot !== 0 || flipping) {
+          S.poles.misses++; sfx.bad();
+          say('انظر إلى العلامات: الطرف الموجب (+) للبطارية ليس عند علامة (+). اقلب البطارية، ثم ركّبها.');
+          await returnHome(it); return;
+        }
+        it.locked = true; t.filled = true; t.hl.remove();
+        await flyTo(it, 420, 330, 0.97, 280);
+        sfx.snap(); clearActions();
+        setOn(fl.firstElementChild, true); sfx.lampOn(); sparkle(225, 120, {n: 16});
+        resolve();
+      },
+    });
+  });
+  floatWord(420, 230, 'أضاء الكشّاف!');
+  await line('أضاء الكشّاف! طابقنا الطرف الموجب (+) مع علامة (+)، والطرف السالب (−) مع علامة (−).');
 }
 
 // ================================================================== 2. السلك — طريق الكهرباء (3-1) والتيار (1-1)
@@ -171,6 +259,7 @@ export async function stationWire() {
       }
     };
     svgEl.addEventListener('pointerdown', e => {
+      if (prog >= tool.L - 6) return; // the trace is over: let taps reach the battery
       const p = toSvg(e);
       if (dist(p, tool.at(prog)) < 90) { dragging = true; hint?.remove(); hint = null; try { svgEl.setPointerCapture(e.pointerId); } catch {} tryMove(e); }
     });
@@ -229,6 +318,28 @@ export async function stationWire() {
       {label: 'لون السلك', icon: 'wireColors', why: 'لون السلك غطاء خارجي فقط. أين كانت الشرارات تتحرك؟'},
     ],
   });
+
+  // ---- 1-2: a device works only when the current reaches it from a source
+  say('ماذا يحدث إذا نزعنا البطارية؟ المس البطارية لتنزعها.');
+  await tapOn(batt, {hint: {x: 880, y: 380, r: 80}});
+  sfx.pick();
+  await anim(500, k => { place(batt, lerp(880, 962, k), 380, 0.62); batt.style.opacity = String(1 - 0.6 * k); });
+  flow.setRunning(false); flow.setVisible(false); setOn(lamp.firstElementChild, false); sfx.lampOff();
+  floatWord(152, 230, 'انطفأ!');
+  await line('انطفأ المصباح! نزعنا البطارية، فلا مصدر للكهرباء، ولم يعد التيار يصل إلى المصباح.');
+  say('أعِد البطارية إلى مكانها: المسها.');
+  await tapOn(batt, {hint: {x: 962, y: 380, r: 70}});
+  await anim(450, k => { place(batt, lerp(962, 880, k), 380, 0.62); batt.style.opacity = String(0.4 + 0.6 * k); });
+  sfx.snap(); flow.setVisible(true); flow.setRunning(true); setOn(lamp.firstElementChild, true); sfx.lampOn(); sparkle(152, 300, {n: 14});
+  await line('أضاء من جديد! يعمل الجهاز عندما يصل إليه التيار الكهربائي من مصدر، مثل البطارية أو المقبس.');
+  await ask({
+    q: 'أيّ جهاز يصل إليه التيار الكهربائي فيعمل؟', skill: '1-2',
+    opts: [
+      {label: 'كشّاف فيه بطارية ومفتاحه مُشغَّل', icon: 'flOn', ok: true, why: 'فيه مصدر هو البطارية، فيصل التيار إلى المصباح فيضيء.'},
+      {label: 'كشّاف نُزعت منه البطارية', icon: 'flNoBatt', why: 'لا مصدر فيه، فلا يصل إليه التيار. تذكّر: ماذا حدث للمصباح عندما نزعنا البطارية؟'},
+      {label: 'مصباح غير موصول بالمقبس', icon: 'lampUnplug', why: 'سلكه غير موصول بالمقبس، فلا يصل إليه التيار من مصدر. أيّ جهاز له مصدر متصل به؟'},
+    ],
+  });
   await giveCard('current');
 }
 
@@ -258,9 +369,11 @@ export async function stationSwitch() {
   flow.setRunning(false); flow.setVisible(false);
   const sh = g(A.shirara(), 'sh-scene', q('#actors')); place(sh, 640, 130, 0.72);
   label(500, 290, 'المفتاح', 'big');
+  const stateLbl = g('<text class="scene-label small" x="0" y="0">إيقاف (مفتوح)</text>', 'lbl'); place(stateLbl, 500, 334);
   let on = false, angle = 38;
   const setSwitch = async v => {
     on = v; sfx.click();
+    stateLbl.firstElementChild.textContent = v ? 'تشغيل (مغلق)' : 'إيقاف (مفتوح)';
     const from = angle, to = v ? 0 : 38;
     await anim(260, k => { angle = lerp(from, to, k); lever.setAttribute('transform', `rotate(${angle.toFixed(1)} 72 2)`); }, ease.outBack);
     setOn(lamp.firstElementChild, v); setOn(sw.firstElementChild, v);
@@ -272,11 +385,11 @@ export async function stationSwitch() {
   say('المس المفتاح لتشغيله.');
   await tapOn(sw, {hint: {x: 455, y: 170, r: 90}});
   await setSwitch(true);
-  await line('اتصل الطريق! عبرنا الجسر، فأضاء المصباح.');
+  await line('اتصل الطريق! نزلت القطعة المعدنية فلمست الطرفين، فعبرنا الجسر وأضاء المصباح. هذا وضع التشغيل، ونسمّيه: مغلق.');
   say('الآن المس المفتاح لإيقافه.');
   await tapOn(sw, {hint: {x: 455, y: 170, r: 90}});
   await setSwitch(false);
-  await line('انقطع الطريق! توقّفنا كلنا، فانطفأ المصباح. والبطارية ما زالت في مكانها.');
+  await line('انقطع الطريق! ارتفعت القطعة المعدنية ولم تعد تلمس الطرف الآخر، فانطفأ المصباح. هذا وضع الإيقاف، ونسمّيه: مفتوح.');
   say('شغّل المصباح مرة أخرى.');
   await tapOn(sw);
   await setSwitch(true);
@@ -300,7 +413,47 @@ export async function stationSwitch() {
       {label: 'نكسر المصباح', icon: 'broken', why: 'كسر المصباح خطر ويُتلفه! ما الأداة التي تشغّل وتوقف؟'},
     ],
   });
+  await switchCheck();
   await giveCard('switch');
+}
+
+// ---- 4-2: which switch is in the off (open) position? (no lamps: the child reads the metal piece)
+async function switchCheck() {
+  setScene(`
+    <rect width="1000" height="560" fill="url(#gBed)"/>
+    <rect x="0" y="372" width="1000" height="188" fill="url(#gWood)"/>
+    <rect x="0" y="366" width="1000" height="14" rx="4" fill="#e2ad74"/>
+    <g id="parts"></g><g id="actors"></g>
+  `, {theme: 'bed', title: 'بوابة التشغيل: وضعا المفتاح', num: '٣'});
+  const openFirst = S.openFirst ?? Math.random() < 0.5;
+  const sws = [700, 300].map((x, i) => { // number ١ on the right (Arabic reading order)
+    const isOpen = (i === 0) === openFirst;
+    const n = g(A.switchArt(), 'sw-pick', q('#parts')); place(n, x, 290, 1.15);
+    n.querySelector('.lever').setAttribute('transform', `rotate(${isOpen ? 38 : 0} 72 2)`);
+    const b = g(`<circle r="26" fill="#ffd23f" stroke="#7a4a00" stroke-width="4"/><text class="flag-t" y="9" style="font-size:28px">${AR(i + 1)}</text>`, 'lbl'); place(b, x, 400);
+    return {n, isOpen, x};
+  });
+  const sh = g(A.shirara(), 'sh-scene', q('#actors')); place(sh, 500, 110, 0.6);
+  say('اختبار قصير: المس المفتاح الذي في وضع الإيقاف (مفتوح).');
+  let first = true;
+  await live(new Promise(resolve => {
+    for (const s of sws) {
+      s.n.classList.add('tappable');
+      s.n.addEventListener('click', () => {
+        if (s.done) return;
+        if (s.isOpen) {
+          sws.forEach(z => { z.done = true; z.n.classList.remove('tappable'); });
+          sfx.good(); sparkle(s.x, 220, {n: 16}); floatWord(s.x, 170, 'مفتوح!');
+          recordSkill('4-2', first); resolve();
+        } else {
+          first = false; sfx.bad();
+          say('هذا المفتاح مغلق: قطعته المعدنية تلمس الطرفين، فهو في وضع التشغيل. ابحث عن المفتاح الذي قطعته المعدنية مرفوعة.');
+        }
+      });
+    }
+  }));
+  for (const s of sws) label(s.x, 470, s.isOpen ? 'إيقاف (مفتوح)' : 'تشغيل (مغلق)', 'small');
+  await line(`${first ? 'أحسنت! ' : 'صحيح! '}قطعته المعدنية مرفوعة لا تلمس الطرف الآخر، فهو مفتوح، في وضع الإيقاف. والمفتاح الآخر مغلق، في وضع التشغيل.`);
 }
 
 // ================================================================== 4. المصباح — خيمة سلمى المظلمة (5-1)
@@ -408,7 +561,76 @@ export async function stationBulb() {
       {label: 'السلك', icon: 'wire', why: 'السلك ينقل الكهرباء، لكنه لا يضيء. ما الأداة التي أضاءت الخيمة؟'},
     ],
   });
+  await bulbPoints();
+  await ask({
+    q: 'كم نقطة توصيل يحتاجها المصباح ليتصل بالأسلاك ويضيء؟', skill: '5-2',
+    opts: [
+      {label: 'نقطتان', icon: 'pts2', ok: true, why: 'للمصباح نقطتا توصيل: تدخل الكهرباء من إحداهما وتخرج من الأخرى.'},
+      {label: 'نقطة واحدة', icon: 'pts1', why: 'بسلك واحد لم يضئ المصباح! تذكّر: كم سلكًا وصلتَ حتى أضاء؟'},
+      {label: 'ثلاث نقاط', icon: 'pts3', why: 'ليس للمصباح ثلاث نقاط توصيل. تذكّر: كم سلكًا وصلتَ حتى أضاء؟'},
+    ],
+  });
   await giveCard('bulb');
+}
+
+// ---- 5-2: connect two wires to the two connection points of the bulb
+const curveUp = (ax, ay, bx, by, up) => `M${ax},${ay} C${ax},${ay + up} ${bx},${by + 120} ${bx},${by}`;
+async function bulbPoints() {
+  setScene(`
+    <rect width="1000" height="560" fill="url(#gTent)"/>
+    <path d="M500,0 L0,470 H1000 Z" fill="#6a4ea0"/><path d="M500,0 L170,470 H830 Z" fill="#7d60b6"/>
+    <rect x="0" y="440" width="1000" height="120" fill="#3a2a5c"/>
+    <g id="wiresP"></g><g id="flowLayer" class="flow-layer"></g><g id="parts"></g><g id="marks"></g><g id="actors"></g>
+  `, {theme: 'tent', title: 'خيمة سلمى: نقطتا التوصيل', num: '٤'});
+  const lamp = g(A.lampHolder(), '', q('#parts')); place(lamp, 300, 280, 1.5);
+  const batt = g(A.battery(), '', q('#parts')); place(batt, 770, 280, 0.8);
+  const terms = [{x: 240, y: 366}, {x: 360, y: 366}];
+  terms.forEach((t, i) => {
+    t.glow = g(`<circle r="22" fill="none" stroke="#fff3a0" stroke-width="5"><animate attributeName="r" values="18;26;18" dur="1.2s" repeatCount="indefinite"/></circle>`, 'lbl', q('#marks')); place(t.glow, t.x, t.y);
+    const b = g(`<circle r="20" fill="#ffd23f" stroke="#7a4a00" stroke-width="3.5"/><text class="flag-t" y="8" style="font-size:22px">${AR(i + 1)}</text>`, 'lbl', q('#marks')); place(b, t.x + (i ? 52 : -52), t.y - 8);
+  });
+  const sh = g(A.shirara(), 'sh-scene', q('#actors')); place(sh, 560, 110, 0.62);
+  const anchors = [{x: 770, y: 196, up: -90, color: 'red', hx: 600, hy: 170}, {x: 770, y: 362, up: 90, color: 'black', hx: 620, hy: 420}];
+  const wires = anchors.map(a => {
+    const w = g(A.wire(curveUp(a.x, a.y, a.hx, a.hy + 14, a.up), {color: a.color}), '', q('#wiresP'));
+    const node = g(A.plug(a.color), '', q('#parts'));
+    const item = {node, x: a.hx, y: a.hy, hx: a.hx, hy: a.hy, s: 1, a, paths: [...w.querySelectorAll('path')]};
+    place(node, item.x, item.y);
+    return item;
+  });
+  loops.add(() => { for (const it of wires) { const d = curveUp(it.a.x, it.a.y, it.x, it.y + 14, it.a.up); it.paths.forEach(p => p.setAttribute('d', d)); } });
+  await line('هذا مصباح في قاعدته، وهذه بطارية لها سلكان. انظر إلى النقطتين اللامعتين في قاعدة المصباح: إنهما نقطتا التوصيل.');
+  say('اسحب طرف كل سلك إلى نقطة توصيل في قاعدة المصباح.');
+  const targets = terms.map(t => ({...t, r: 80, accepts: () => true, term: t}));
+  let joined = 0;
+  await new Promise(resolve => {
+    makeDraggable(wires, targets, {
+      liftScale: 1.15,
+      onDrop: async (it, t) => {
+        if (!t) { await returnHome(it); return; }
+        it.locked = true; t.filled = true; it.term = t.term;
+        await flyTo(it, t.x, t.y + 30, 1, 220);
+        t.term.glow.remove(); sfx.snap(); sparkle(t.x, t.y, {n: 8});
+        if (++joined === 1) say('اتصل سلك بنقطة واحدة فقط، والمصباح لا يضيء! صِل السلك الآخر بالنقطة الثانية.');
+        else resolve();
+      },
+    });
+  });
+  // light up: the current goes in at one point and out at the other
+  const [red, black] = wires;
+  const rd = curveUp(red.a.x, red.a.y, red.x, red.y + 14, red.a.up), bd = curveUp(black.a.x, black.a.y, black.x, black.y + 14, black.a.up);
+  const rin = red.term, bout = black.term;
+  const loopD = `${rd} L${rin.x},${rin.y} L${rin.x},${rin.y - 70} L300,${rin.y - 120} L${bout.x},${bout.y - 70} L${bout.x},${bout.y} L${black.x},${black.y + 14} ` +
+    `C${black.x},${black.y + 134} ${black.a.x},${black.a.y + black.a.up} ${black.a.x},${black.a.y} L${red.a.x},${red.a.y}`;
+  const flow = currentFlow(pathTool(loopD), q('#flowLayer'), {count: 16, speed: 120, art: A.miniSpark()});
+  flow.setRunning(true);
+  setOn(lamp.firstElementChild, true); sfx.lampOn(); sparkle(300, 190, {n: 22});
+  floatWord(300, 120, 'أضاء!');
+  label(rin.x + (rin.x < 300 ? -90 : 90), rin.y + 70, 'تدخل', 'small');
+  label(bout.x + (bout.x < 300 ? -90 : 90), bout.y + 70, 'تخرج', 'small');
+  S.bulbPts = true;
+  await line('أضاء المصباح! تدخل الكهرباء إلى المصباح من نقطة توصيل، وتخرج من النقطة الأخرى.');
+  await line('للمصباح نقطتا توصيل، ولا يضيء إلا إذا اتصل السلكان بهما معًا.');
 }
 
 // ================================================================== 5. ورشة التحدي — ركّب الدائرة ثم طابِق
@@ -529,7 +751,143 @@ export async function stationBuild() {
   S.build.tries = tries;
   await line(`أضاء المصباح! ركّبتَ الدائرة الكهربائية بنفسك${misses === 0 ? ' دون أي خطأ' : ''}!`);
 
+  await gapDetective();
   await matchGame();
+}
+
+// ---- 3-2: trace the wire and find the gap (guided board, then a check board with numbered places)
+const GAP_SPOTS = [
+  {n: 1, x: 470, y: 131, v: false, bx: 470, by: 90},
+  {n: 2, x: 202, y: 215, v: true, bx: 250, by: 215},
+  {n: 3, x: 330, y: 420, v: false, bx: 330, by: 376},
+  {n: 4, x: 560, y: 365, v: true, bx: 512, by: 365},
+];
+function gapBoard(title, kicker) {
+  setScene(`
+    <rect width="1000" height="560" fill="url(#gShop)"/>
+    <g fill="#38568c">${Array.from({length: 120}, (_, i) => `<circle cx="${20 + (i % 20) * 50}" cy="${20 + Math.floor(i / 20) * 46}" r="4"/>`).join('')}</g>
+    <rect x="0" y="470" width="1000" height="90" fill="url(#gWood)"/><rect x="0" y="464" width="1000" height="12" rx="4" fill="#e2ad74"/>
+    <rect x="48" y="58" width="618" height="400" rx="26" fill="#e6f7ee" stroke="#4d8f6e" stroke-width="6"/>
+    <text class="scene-label" x="357" y="44">${kicker}</text>
+    <g id="wiresB"></g><g id="flowLayer" class="flow-layer"></g><g id="placed"></g><g id="marks"></g><g id="actors"></g>
+  `, {theme: 'shop', title, num: '٥'});
+  g(A.wire(B_W1) + A.wire(B_W0) + A.wire(B_W2, {color: 'black'}), '', q('#wiresB'));
+  const batt = g(A.battery(), '', q('#placed')); place(batt, 560, 268, 0.62);
+  const sw = g(A.switchArt('is-on'), '', q('#placed')); place(sw, 340, 130, 0.62);
+  sw.querySelector('.lever').setAttribute('transform', 'rotate(0 72 2)');
+  const lamp = g(A.lampHolder(), '', q('#placed')); place(lamp, 150, 266, 0.62);
+  const tool = pathTool(B_LOOP);
+  const flow = currentFlow(tool, q('#flowLayer'), {count: 14, speed: 115, art: A.miniSpark()});
+  flow.setRunning(false); flow.setVisible(false);
+  const light = () => { setOn(lamp.firstElementChild, true); flow.setVisible(true); flow.setRunning(true); sfx.lampOn(); sparkle(150, 230, {n: 20}); };
+  return {tool, light};
+}
+function gapAt(spot) { const n = g(A.gapArt(spot.v), '', q('#wiresB')); place(n, spot.x, spot.y); return n; }
+function fixGap(spot) {
+  const d = spot.v ? `M${spot.x},${spot.y - 40} V${spot.y + 40}` : `M${spot.x - 40},${spot.y} H${spot.x + 40}`;
+  return g(A.wire(d, {color: spot.n >= 3 ? 'black' : 'red'}), 'wire-new', q('#wiresB'));
+}
+
+async function gapDetective() {
+  // A. guided: Shirara walks the wire from (+) and stops at the gap
+  const spotA = GAP_SPOTS[2];
+  const {tool, light} = gapBoard('ورشة التحدي: أين الانفصال؟', 'كشّاف سامي');
+  gapAt(spotA);
+  const sh = g(A.shirara(), 'sh-scene', q('#actors')); place(sh, 560, 206, 0.5);
+  sparkle(560, 206);
+  await line('هذا كشّاف سامي، أخي سلمى. البطارية في مكانها، والمفتاح مغلق (في وضع التشغيل)، لكن المصباح لا يضيء!');
+  say('لنتتبّع السلك. حرّكني بإصبعك على السلك من الطرف الموجب (+) للبطارية، وابحث عن موضع الانفصال.');
+  const stopL = tool.lengthNear(spotA.x - 30, spotA.y);
+  const trail = g(`<path d="${B_LOOP}" fill="none" stroke="#ff9f1c" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 ${tool.L}" class="trail"/>`, '', q('#wiresB'));
+  let prog = 0, dragging = false, lastSfx = 0;
+  let hint = ring(560, 206, 46);
+  const moveTo = l => { prog = l; const p = tool.at(prog); place(sh, p.x, p.y, 0.5); trail.firstElementChild.setAttribute('stroke-dasharray', `${prog} ${tool.L}`); };
+  await new Promise(resolve => {
+    const svgEl = sh.ownerSVGElement;
+    const tryMove = e => {
+      const p = toSvg(e);
+      const near = tool.nearest(p.x, p.y, prog - 10, Math.min(stopL, prog + 140));
+      if (near && near.d < 70 && near.l > prog) {
+        moveTo(near.l);
+        if (performance.now() - lastSfx > 90) { sfx.trace(); lastSfx = performance.now(); }
+        if (prog >= stopL - 6) { dragging = false; resolve(); }
+      }
+    };
+    svgEl.addEventListener('pointerdown', e => {
+      if (prog >= stopL - 6) return;
+      const p = toSvg(e);
+      if (dist(p, tool.at(prog)) < 80) { dragging = true; hint?.remove(); hint = null; try { svgEl.setPointerCapture(e.pointerId); } catch {} tryMove(e); }
+    });
+    svgEl.addEventListener('pointermove', e => { if (dragging) tryMove(e); });
+    const stop = () => { if (!dragging) return; dragging = false; if (prog < stopL - 6) { const p = tool.at(prog); hint = ring(p.x, p.y, 46); } };
+    svgEl.addEventListener('pointerup', stop); svgEl.addEventListener('pointercancel', stop);
+  });
+  moveTo(stopL); sfx.boing();
+  ring(spotA.x, spotA.y, 44, {hand: false});
+  floatWord(spotA.x, spotA.y - 40, 'فراغ!');
+  await line('توقّفتُ! الطريق مقطوع هنا: في السلك انفصال (فراغ)، فلا تعبر الكهرباء، ولا يضيء المصباح.');
+
+  // fix it: drag a piece of wire into the gap
+  qa('.ring').forEach(n => n.remove());
+  const coil = `<g class="coil"><path d="M-50,20 C-40,-30 -10,40 0,-6 S40,-34 50,16" fill="none" stroke="#1f2236" stroke-width="15" stroke-linecap="round"/><path d="M-50,20 C-40,-30 -10,40 0,-6 S40,-34 50,16" fill="none" stroke="#4a4f6e" stroke-width="5" stroke-linecap="round"/><circle cx="-50" cy="20" r="7" fill="#e8a25a"/><circle cx="50" cy="16" r="7" fill="#e8a25a"/></g>`;
+  const piece = {node: g(coil, 'tray-item', q('#placed')), x: 830, y: 300, hx: 830, hy: 300, s: 0.8};
+  place(piece.node, piece.x, piece.y, piece.s);
+  const tgt = {x: spotA.x, y: spotA.y, r: 110, accepts: () => true};
+  tgt.hl = g('<circle r="70" class="drop-hl" fill="#fff" fill-opacity="0" stroke="#ff9f1c" stroke-width="4" stroke-dasharray="10 10"/>', 'drop-zone', q('#marks')); place(tgt.hl, tgt.x, tgt.y);
+  say('اسحب قطعة السلك إلى الفراغ لتصله.');
+  const pr = ring(830, 300, 60);
+  await new Promise(resolve => {
+    makeDraggable([piece], [tgt], {
+      onPick: () => pr.remove(),
+      onDrop: async (it, t) => {
+        if (!t) { await returnHome(it); return; }
+        it.locked = true; t.filled = true; t.hl.remove();
+        await flyTo(it, t.x, t.y, 0.3, 220); it.node.remove();
+        fixGap(spotA); sfx.snap(); resolve();
+      },
+    });
+  });
+  trail.remove(); sh.style.opacity = '0';
+  light();
+  floatWord(150, 160, 'أضاء!');
+  await line('أضاء المصباح! وصلنا الفراغ، فاكتمل طريق الكهرباء.');
+
+  // B. the check: a new board, numbered places, find the gap (skill 3-2)
+  const choices = [GAP_SPOTS[0], GAP_SPOTS[1], GAP_SPOTS[3]];
+  const spotB = S.gapSpot ? GAP_SPOTS[S.gapSpot - 1] : choices[Math.floor(Math.random() * choices.length)];
+  S.gapSpot = spotB.n;
+  const b2 = gapBoard('ورشة التحدي: المحقّق الصغير', 'كشّاف جدّة سلمى');
+  gapAt(spotB);
+  const sh2 = g(A.shirara(), 'sh-scene', q('#actors')); place(sh2, 830, 200, 0.62);
+  const badges = GAP_SPOTS.map(sp => {
+    const b = g(`<circle r="25" fill="#ffd23f" stroke="#7a4a00" stroke-width="4"/><text class="flag-t" y="9" style="font-size:26px">${AR(sp.n)}</text>`, 'gap-badge', q('#marks'));
+    place(b, sp.bx, sp.by);
+    const hitA = g('<circle r="40" fill="#fff" fill-opacity="0"/>', 'gap-hit', q('#marks')); place(hitA, sp.x, sp.y);
+    return {sp, b, hits: [b, hitA]};
+  });
+  say('دورك أيها المحقّق! كشّاف جدّة سلمى لا يضيء، والمفتاح مغلق. تتبّع السلك من الطرف الموجب (+)، ثم المس رقم موضع الانفصال.');
+  let first = true;
+  await live(new Promise(resolve => {
+    for (const bd of badges) {
+      for (const h of bd.hits) {
+        h.classList.add('tappable');
+        h.addEventListener('click', () => {
+          if (bd.sp.n === spotB.n) {
+            badges.forEach(z => z.hits.forEach(x => { x.style.pointerEvents = 'none'; }));
+            sfx.good(); floatWord(spotB.x, spotB.y - 36, 'انفصال!');
+            recordSkill('3-2', first); resolve();
+          } else {
+            first = false; sfx.bad();
+            bd.b.querySelector('circle').setAttribute('fill', '#ff9fa8');
+            say(`السلك متصل عند الرقم ${AR(bd.sp.n)}. تتبّع السلك من الطرف الموجب (+) خطوة خطوة، وابحث عن موضع فيه فراغ.`);
+          }
+        });
+      }
+    }
+  }));
+  fixGap(spotB); sfx.snap();
+  b2.light();
+  await line(`${first ? 'أحسنت أيها المحقّق! ' : 'صحيح! '}الانفصال عند الرقم ${AR(spotB.n)}. وصلناه، فأضاء المصباح.`);
 }
 
 // ------------------------------------------------------------------ match each tool with its job (HTML drag and drop)

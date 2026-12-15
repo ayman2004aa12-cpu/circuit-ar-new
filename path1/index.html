@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#120f33">
-  <meta name="description" content="رحلة الشرارة: لعبة تعليمية تفاعلية مصوّرة بصوت عربي للمسار الأول (المستوى المنخفض) من درس الدائرة الكهربائية، العلوم للصف الثالث: سافر مع شرارة لتتعرّف البطارية والسلك والمفتاح والمصباح والتيار الكهربائي، ثم ركّب دائرة يضيء فيها المصباح.">
+  <meta name="description" content="رحلة الشرارة: لعبة تعليمية تفاعلية مصوّرة بصوت عربي للمسار الأول (المستوى المنخفض) من درس الدائرة الكهربائية، العلوم للصف الثالث: سافر مع شرارة لتتعرّف البطارية وقطبيها والسلك والمفتاح ووضعيه والمصباح ونقطتي توصيله والتيار الكهربائي، ثم ركّب دائرة يضيء فيها المصباح، وابحث عن موضع الانفصال.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>رحلة الشرارة | أتعرّف أدوات الكهرباء</title>
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="stylesheet" href="./fonts/fonts.css">
-  <link rel="stylesheet" href="./style.css?v=20261215">
-  <script src="./boot.js?v=20261215" defer></script>
+  <link rel="stylesheet" href="./style.css?v=20261216">
+  <script src="./boot.js?v=20261216" defer></script>
 </head>
 <body class="is-loading">
   <!-- shared gradients for every scene (kept rendered: display:none would break the gradients) -->
@@ -23,6 +23,8 @@
       <radialGradient id="gBulbOn" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#fff4b8"/><stop offset="1" stop-color="#ffc43d"/></radialGradient>
       <linearGradient id="gBatt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1f5fc4"/><stop offset=".35" stop-color="#5cc2ff"/><stop offset=".6" stop-color="#3a95ec"/><stop offset="1" stop-color="#1a4fa8"/></linearGradient>
       <linearGradient id="gBattTop" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9861f"/><stop offset=".35" stop-color="#ffd08a"/><stop offset=".6" stop-color="#f3a640"/><stop offset="1" stop-color="#c2701a"/></linearGradient>
+      <linearGradient id="gBattH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f5fc4"/><stop offset=".35" stop-color="#5cc2ff"/><stop offset=".6" stop-color="#3a95ec"/><stop offset="1" stop-color="#1a4fa8"/></linearGradient>
+      <linearGradient id="gBattTopH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9861f"/><stop offset=".35" stop-color="#ffd08a"/><stop offset=".6" stop-color="#f3a640"/><stop offset="1" stop-color="#c2701a"/></linearGradient>
       <linearGradient id="gCap" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa3b8"/><stop offset=".4" stop-color="#f4f6fb"/><stop offset="1" stop-color="#8a93a8"/></linearGradient>
       <linearGradient id="gCapV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f6fb"/><stop offset="1" stop-color="#8a93a8"/></linearGradient>
       <linearGradient id="gSwBase" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f74ff"/><stop offset="1" stop-color="#5b3fd6"/></linearGradient>
@@ -60,7 +62,7 @@
       </div>
       <h1 id="introTitle">رحلة الشرارة</h1>
       <p class="intro-sub">مغامرة داخل الدائرة الكهربائية</p>
-      <p class="intro-story">حلّ الليل في المخيّم، وكشّاف سلمى لا يضيء! سافر مع «شرارة» في أربع محطات لتتعرّف أدوات الكهرباء ووظائفها، ثم ركّب الدائرة بنفسك حتى يضيء المصباح.</p>
+      <p class="intro-story">حلّ الليل في المخيّم، وكشّاف سلمى لا يضيء! سافر مع «شرارة» في أربع محطات لتتعرّف أدوات الكهرباء ووظائفها وكيف نوصّلها، ثم ركّب الدائرة بنفسك، وابحث عن موضع الانفصال حتى يضيء المصباح.</p>
       <div class="challenge">
         <b>سؤال الرحلة</b>
         <p>ما الأدوات التي نحتاجها ليضيء الكشّاف؟</p>
@@ -69,8 +71,8 @@
       <ul class="mission-chips" aria-label="ملخص الرحلة">
         <li><b>٤</b> محطات وتحدٍّ</li>
         <li>أستمع · ألمس · أسحب</li>
-        <li><b>٧</b> نجوم</li>
-        <li><b>١٠</b> دقائق</li>
+        <li><b>١٢</b> نجمة</li>
+        <li><b>١٥</b> دقيقة</li>
       </ul>
       <div class="name-row">
         <label for="nameInput">اسمك</label>
@@ -160,10 +162,10 @@
       <h2 id="reportTitle">رحلة الشرارة</h2>
       <p class="cert-line">تُمنح هذه الشهادة إلى</p>
       <p id="rName" class="cert-name"></p>
-      <p class="cert-line">تقديرًا لتعرّف أدوات الكهرباء ووظائفها، وتركيب دائرة أضاء فيها المصباح.</p>
+      <p class="cert-line">تقديرًا لتعرّف أدوات الكهرباء ووظائفها وطريقة توصيلها، وتركيب دائرة أضاء فيها المصباح، وتحديد موضع الانفصال في السلك.</p>
       <p id="rDate" class="cert-date"></p>
       <div class="cert-stats">
-        <div><b id="rStars">٠</b><span>النجوم من ٧</span></div>
+        <div><b id="rStars">٠</b><span>النجوم من ١٢</span></div>
         <div><b id="rCards">٠</b><span>بطاقات الأدوات</span></div>
         <div><b id="rTime">٠</b><span>زمن الرحلة</span></div>
       </div>
@@ -177,7 +179,7 @@
       </div>
       <div class="next-box">
         <b>الخطوة التالية</b>
-        <p>أجب عن أسئلة تقييم المسار الأول، ثم انتقل إلى المسار الثاني لتكمل استعدادك للدرس.</p>
+        <p>أجب عن أسئلة تقييم المسار الأول، وفيه سؤال لكل مهارة من المهارات العشر. إذا أتقنتها كلها فأنت مستعد للدرس: انتقل إلى واجهة الهدف التعليمي.</p>
         <a id="quizLink" class="btn btn-primary btn-xl" href="../path1-quiz/">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>
           <span>تقييم المسار الأول</span>
@@ -222,14 +224,14 @@
     <div class="dialog-card wide">
       <h2 id="teacherTitle">دليل المعلّم</h2>
       <dl class="teacher-grid">
-        <dt>الموقع في الدرس</dt><dd>النشاط الغامر للمسار الأول «أتعرّف أدوات الكهرباء» (المستوى المنخفض: أقل من 25 درجة في الاختبار التشخيصي)، قبل تقييم المسار الأول والانتقال إلى المسار الثاني.</dd>
+        <dt>الموقع في الدرس</dt><dd>النشاط الغامر للمسار الأول «أتعرّف أدوات الكهرباء» (المستوى المنخفض: أقل من 25 درجة في الاختبار التشخيصي)، قبل تقييم المسار الأول والانتقال إلى واجهة الهدف التعليمي.</dd>
         <dt>التقنية</dt><dd>لعبة تعليمية تفاعلية عبر الويب (HTML5 وSVG)، مصوّرة ومسموعة: تقرأ الشخصية «شرارة» كل التعليمات بصوت عربي، ويتفاعل التلميذ باللمس والسحب والإفلات. تعمل في Safari على iPad دون تطبيق ودون تسجيل دخول، وعلى الحاسوب بالفأرة.</dd>
         <dt>الاستراتيجية</dt><dd>التعلّم القائم على اللعب مع الاكتشاف الموجّه: يكتشف التلميذ وظيفة كل أداة بتجريبها، ثم يطبّقها في تحدٍّ.</dd>
-        <dt>المحتوى</dt><dd>محطة البطارية: 2-1 · محطة السلك: 3-1 و1-1 (التيار لا نراه ونرى أثره) · محطة المفتاح: 4-1 · محطة المصباح: 5-1 · الورشة: تركيب دائرة بسيطة بالسحب والإفلات، ومطابقة كل أداة بوظيفتها.</dd>
+        <dt>المحتوى</dt><dd>تغطي اللعبة المهارات الفرعية العشر التي يقيسها الاختبار التشخيصي، لأن تلميذ هذا المسار يفقد أكثرها: محطة البطارية: 2-1 (مصدر الطاقة) و2-2 (القطبان، وتركيب البطارية في الكشّاف بمطابقة العلامات) · محطة السلك: 3-1 و1-1 (التيار لا نراه ونرى أثره) و1-2 (ننزع البطارية فينطفئ المصباح) · محطة المفتاح: 4-1 و4-2 (وضعا التشغيل «مغلق» والإيقاف «مفتوح») · محطة المصباح: 5-1 و5-2 (توصيل سلكين بنقطتي التوصيل) · الورشة: تركيب دائرة بالسحب والإفلات، و3-2 (تتبّع السلك وتحديد موضع الانفصال)، ومطابقة كل أداة بوظيفتها. ولكل مهارة سؤال أو مهمة تُسجَّل في الشهادة.</dd>
         <dt>مراعاة المستوى</dt><dd>نص قليل وجمل قصيرة، وقراءة صوتية لكل تعليمة وسؤال، وصور كبيرة للخيارات، وتلميح مسموع بعد الخطأ، ولا وقت محدّد ولا خسارة.</dd>
         <dt>التغذية الراجعة</dt><dd>فورية ومكتوبة ومسموعة، ومخصّصة لكل إجابة خاطئة، مع إعادة المحاولة. وتقدّر النجوم الإتقان من المحاولة الأولى.</dd>
-        <dt>الزمن</dt><dd>10 دقائق تقريبًا، فرديًا. ويُفضَّل استخدام سمّاعة الرأس.</dd>
-        <dt>المتابعة</dt><dd>تعرض الشهادة النجوم وبطاقات الأدوات ومستوى كل مهارة، ويمكن نسخها وإرسالها إلى المعلّم، ثم ينتقل التلميذ إلى تقييم المسار الأول.</dd>
+        <dt>الزمن</dt><dd>15 دقيقة تقريبًا، فرديًا. ويُفضَّل استخدام سمّاعة الرأس.</dd>
+        <dt>المتابعة</dt><dd>تعرض الشهادة النجوم وبطاقات الأدوات ومستوى كل مهارة من العشر، ويمكن نسخها وإرسالها إلى المعلّم، ثم ينتقل التلميذ إلى تقييم المسار الأول، ولا ينجح فيه إلا إذا أتقن المهارات العشر كلها.</dd>
         <dt>الصوت</dt><dd>تستخدم اللعبة الصوت العربي المدمج في الجهاز (متوفّر في Safari على iPad). إن لم يُسمع الصوت، فتأكّد من رفع الصوت وإيقاف الوضع الصامت، والنص مكتوب دائمًا على الشاشة.</dd>
       </dl>
       <div class="teacher-actions">
