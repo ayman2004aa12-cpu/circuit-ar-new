@@ -236,7 +236,7 @@ function placeRig(dt) {
   _m.lookAt(rig.position, ahead.clone().add(V(0, TR, 0)), UP); _q.setFromRotationMatrix(_m);
   // ميلان في المنعطفات
   const d1 = p.clone().sub(behind).setY(0).normalize(), d2 = ahead.clone().sub(p).setY(0).normalize();
-  const turn = d1.x * d2.z - d1.z * d2.x; car.roll += (clamp(turn * 1.8 * Math.min(1, car.v / 6), -0.3, 0.3) - car.roll) * Math.min(1, dt * 3);
+  const turn = d1.x * d2.z - d1.z * d2.x; car.roll += (clamp(turn * 1.1 * Math.min(1, car.v / 6), -0.13, 0.13) - car.roll) * Math.min(1, dt * 2.5);
   rig.quaternion.copy(_q); rig.rotateZ(car.roll);
   camera.rotation.set(look.pitch - 0.08, look.yaw, 0, 'YXZ');
 }
