@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#120f33">
+  <meta name="description" content="رحلة الشرارة: لعبة تعليمية تفاعلية مصوّرة بصوت عربي للمسار الأول (المستوى المنخفض) من درس الدائرة الكهربائية، العلوم للصف الثالث: سافر مع شرارة لتتعرّف البطارية والسلك والمفتاح والمصباح والتيار الكهربائي، ثم ركّب دائرة يضيء فيها المصباح.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>رحلة الشرارة | أتعرّف أدوات الكهرباء</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="stylesheet" href="./fonts/fonts.css">
+  <link rel="stylesheet" href="./style.css?v=20261215">
+  <script src="./boot.js?v=20261215" defer></script>
+</head>
+<body class="is-loading">
+  <!-- shared gradients for every scene (kept rendered: display:none would break the gradients) -->
+  <svg id="defs" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+    <defs>
+      <radialGradient id="gSpark" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fffbe2"/><stop offset=".42" stop-color="#ffe066"/><stop offset="1" stop-color="#ffab1f"/></radialGradient>
+      <linearGradient id="gTuft" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffb11f"/><stop offset="1" stop-color="#fff1a8"/></linearGradient>
+      <radialGradient id="gGlow"><stop offset="0" stop-color="#ffd85a" stop-opacity=".75"/><stop offset=".45" stop-color="#ffc83d" stop-opacity=".28"/><stop offset="1" stop-color="#ffc83d" stop-opacity="0"/></radialGradient>
+      <radialGradient id="gHalo"><stop offset="0" stop-color="#fff2b0" stop-opacity=".95"/><stop offset=".35" stop-color="#ffd85a" stop-opacity=".45"/><stop offset="1" stop-color="#ffc83d" stop-opacity="0"/></radialGradient>
+      <radialGradient id="gBulbOn" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#fff4b8"/><stop offset="1" stop-color="#ffc43d"/></radialGradient>
+      <linearGradient id="gBatt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1f5fc4"/><stop offset=".35" stop-color="#5cc2ff"/><stop offset=".6" stop-color="#3a95ec"/><stop offset="1" stop-color="#1a4fa8"/></linearGradient>
+      <linearGradient id="gBattTop" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9861f"/><stop offset=".35" stop-color="#ffd08a"/><stop offset=".6" stop-color="#f3a640"/><stop offset="1" stop-color="#c2701a"/></linearGradient>
+      <linearGradient id="gCap" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa3b8"/><stop offset=".4" stop-color="#f4f6fb"/><stop offset="1" stop-color="#8a93a8"/></linearGradient>
+      <linearGradient id="gCapV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f6fb"/><stop offset="1" stop-color="#8a93a8"/></linearGradient>
+      <linearGradient id="gSwBase" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f74ff"/><stop offset="1" stop-color="#5b3fd6"/></linearGradient>
+      <linearGradient id="gBeam" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#fff6c4" stop-opacity=".95"/><stop offset="1" stop-color="#fff6c4" stop-opacity="0"/></linearGradient>
+      <linearGradient id="gWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d79a5c"/><stop offset="1" stop-color="#a8692f"/></linearGradient>
+      <linearGradient id="gNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f0d2e"/><stop offset=".6" stop-color="#28215f"/><stop offset="1" stop-color="#3d2c74"/></linearGradient>
+      <linearGradient id="gRoom" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2b63"/><stop offset="1" stop-color="#2c3f86"/></linearGradient>
+      <linearGradient id="gBed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1d5c"/><stop offset="1" stop-color="#46308a"/></linearGradient>
+      <linearGradient id="gPark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141a46"/><stop offset="1" stop-color="#34306f"/></linearGradient>
+      <linearGradient id="gShop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2c52"/><stop offset="1" stop-color="#2a4374"/></linearGradient>
+      <linearGradient id="gTent" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3f8a"/><stop offset="1" stop-color="#3b2766"/></linearGradient>
+      <radialGradient id="gHole"><stop offset="0" stop-color="#000" stop-opacity="1"/><stop offset=".55" stop-color="#000" stop-opacity=".92"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+      <filter id="fSoft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+      <filter id="fShadow" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#000" flood-opacity=".35"/></filter>
+    </defs>
+  </svg>
+
+  <!-- ============ INTRO ============ -->
+  <main id="intro" class="intro" aria-labelledby="introTitle">
+    <div class="intro-card">
+      <div class="intro-tags">
+        <span class="tag tag-path">المسار الأول · المستوى المنخفض</span>
+        <span class="tag tag-tech">لعبة تعليمية تفاعلية بصوت عربي</span>
+      </div>
+      <div class="hero" aria-hidden="true">
+        <svg viewBox="0 0 360 200" class="hero-art">
+          <g class="h-stars"><circle cx="34" cy="26" r="1.8"/><circle cx="88" cy="12" r="1.3"/><circle cx="322" cy="30" r="1.6"/><circle cx="270" cy="12" r="1.2"/><circle cx="14" cy="96" r="1.2"/><circle cx="346" cy="104" r="1.4"/></g>
+          <rect x="48" y="40" width="264" height="140" rx="56" class="h-loop"/>
+          <rect x="48" y="40" width="264" height="140" rx="56" class="h-flow"/>
+          <g id="heroBatt" transform="translate(312 110) scale(.4)"></g>
+          <g id="heroBulb" transform="translate(48 118) scale(.42)"></g>
+          <g id="heroSwitch" transform="translate(180 40) scale(.36)"></g>
+          <g id="heroSpark"></g>
+        </svg>
+      </div>
+      <h1 id="introTitle">رحلة الشرارة</h1>
+      <p class="intro-sub">مغامرة داخل الدائرة الكهربائية</p>
+      <p class="intro-story">حلّ الليل في المخيّم، وكشّاف سلمى لا يضيء! سافر مع «شرارة» في أربع محطات لتتعرّف أدوات الكهرباء ووظائفها، ثم ركّب الدائرة بنفسك حتى يضيء المصباح.</p>
+      <div class="challenge">
+        <b>سؤال الرحلة</b>
+        <p>ما الأدوات التي نحتاجها ليضيء الكشّاف؟</p>
+        <small>ستعرف الجواب في نهاية الرحلة.</small>
+      </div>
+      <ul class="mission-chips" aria-label="ملخص الرحلة">
+        <li><b>٤</b> محطات وتحدٍّ</li>
+        <li>أستمع · ألمس · أسحب</li>
+        <li><b>٧</b> نجوم</li>
+        <li><b>١٠</b> دقائق</li>
+      </ul>
+      <div class="name-row">
+        <label for="nameInput">اسمك</label>
+        <input id="nameInput" maxlength="20" autocomplete="off" placeholder="اكتب اسمك هنا">
+      </div>
+      <button id="startBtn" class="btn btn-primary btn-xl" type="button" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>
+        <span>ابدأ الرحلة</span>
+      </button>
+      <p id="loadStatus" class="load-status" role="status" aria-live="polite">جارٍ تجهيز الرحلة…</p>
+      <div id="desktopQR" class="desktop-qr hidden">
+        <div id="qrBox" class="qr-box" aria-label="رمز QR لفتح اللعبة على iPad"></div>
+        <p><b>صُمّمت اللعبة لجهاز iPad.</b><br>امسح الرمز بكاميرا iPad وافتح الرابط في Safari. وتعمل على الحاسوب أيضًا بالفأرة.</p>
+      </div>
+      <div class="intro-foot">
+        <button id="introTeacher" class="link-btn" type="button">دليل المعلّم</button>
+        <span aria-hidden="true">·</span>
+        <button id="introHelp" class="link-btn" type="button">كيف ألعب؟</button>
+        <span aria-hidden="true">·</span>
+        <button id="introSound" class="link-btn" type="button">الصوت: يعمل</button>
+      </div>
+      <p class="credit" dir="ltr">Baloo Bhaijaan 2 &amp; Tajawal (OFL) · art, sounds and game made in code · voice: Web Speech API</p>
+    </div>
+  </main>
+
+  <!-- ============ GAME ============ -->
+  <div id="game" class="game hidden">
+    <header class="topbar">
+      <div class="brand"><span class="brand-ico" aria-hidden="true"></span><b>رحلة الشرارة</b></div>
+      <ol id="progress" class="progress" aria-label="محطات الرحلة">
+        <li title="البطارية"><i></i></li><li title="السلك"><i></i></li><li title="المفتاح"><i></i></li><li title="المصباح"><i></i></li><li title="التحدي"><i></i></li>
+      </ol>
+      <div class="top-actions">
+        <span id="starCount" class="star-count" aria-label="النجوم"><i aria-hidden="true">★</i><b>٠</b></span>
+        <button id="cardsBtn" class="icon-btn cards-btn" type="button" aria-label="بطاقاتي">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="15" rx="2.5"/><path d="M8 3h11a2 2 0 0 1 2 2v13"/></svg>
+          <b id="cardCount">٠</b>
+        </button>
+        <button id="soundBtn" class="icon-btn" type="button" aria-label="إيقاف الصوت" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="snd-body" d="M4 9h4l5-4v14l-5-4H4z"/><path class="snd-on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="snd-off" d="M17 9l5 6M22 9l-5 6"/></svg>
+        </button>
+        <button id="menuBtn" class="icon-btn" type="button" aria-label="القائمة" aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+        </button>
+      </div>
+      <div id="menu" class="menu hidden" role="menu">
+        <button id="menuMap" role="menuitem" type="button">العودة إلى خريطة الرحلة</button>
+        <button id="menuHelp" role="menuitem" type="button">كيف ألعب؟</button>
+        <button id="menuTeacher" role="menuitem" type="button">دليل المعلّم</button>
+        <button id="menuRestart" role="menuitem" type="button">البدء من جديد</button>
+      </div>
+    </header>
+
+    <div class="stage-wrap">
+      <div id="stage" class="stage" aria-live="off"></div>
+      <div id="sceneTitle" class="scene-title hidden"><span id="stNum"></span><b id="stName"></b></div>
+    </div>
+
+    <footer class="dock">
+      <div id="say" class="say">
+        <span class="ava" aria-hidden="true"></span>
+        <p id="sayText" role="status" aria-live="polite"></p>
+        <button id="sayAgain" class="icon-btn small" type="button" aria-label="استمع مرة أخرى">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>
+        </button>
+      </div>
+      <div id="actions" class="actions"></div>
+    </footer>
+  </div>
+
+  <!-- ============ QUESTION ============ -->
+  <section id="quiz" class="quiz hidden" role="dialog" aria-modal="true" aria-labelledby="qText">
+    <div class="quiz-card">
+      <p class="quiz-kicker"><span class="ava" aria-hidden="true"></span><span id="qKicker">سؤال شرارة</span></p>
+      <h2 id="qText"></h2>
+      <div id="qOpts" class="q-opts"></div>
+      <p id="qFb" class="q-fb hidden" role="status" aria-live="polite"></p>
+      <div class="quiz-actions"><button id="qNext" class="btn btn-primary btn-xl hidden" type="button"><span>تابع</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+    </div>
+  </section>
+
+  <!-- ============ CERTIFICATE ============ -->
+  <section id="report" class="report hidden" aria-labelledby="reportTitle">
+    <div class="cert">
+      <div class="cert-ribbon" aria-hidden="true"><span class="ava big"></span></div>
+      <p class="cert-kicker">شهادة بطل</p>
+      <h2 id="reportTitle">رحلة الشرارة</h2>
+      <p class="cert-line">تُمنح هذه الشهادة إلى</p>
+      <p id="rName" class="cert-name"></p>
+      <p class="cert-line">تقديرًا لتعرّف أدوات الكهرباء ووظائفها، وتركيب دائرة أضاء فيها المصباح.</p>
+      <p id="rDate" class="cert-date"></p>
+      <div class="cert-stats">
+        <div><b id="rStars">٠</b><span>النجوم من ٧</span></div>
+        <div><b id="rCards">٠</b><span>بطاقات الأدوات</span></div>
+        <div><b id="rTime">٠</b><span>زمن الرحلة</span></div>
+      </div>
+      <h3>بطاقاتي</h3>
+      <ul id="rCardList" class="r-cards"></ul>
+      <h3>مهاراتي في المسار الأول</h3>
+      <ul id="rSkills" class="r-skills"></ul>
+      <div class="golden">
+        <b>جواب سؤال الرحلة</b>
+        <p>ليضيء الكشّاف نحتاج إلى <strong>بطارية</strong> تعطي الطاقة، و<strong>أسلاك</strong> تنقل الكهرباء، و<strong>مفتاح</strong> يشغّل ويوقف، و<strong>مصباح</strong> يُصدر الضوء.</p>
+      </div>
+      <div class="next-box">
+        <b>الخطوة التالية</b>
+        <p>أجب عن أسئلة تقييم المسار الأول، ثم انتقل إلى المسار الثاني لتكمل استعدادك للدرس.</p>
+        <a id="quizLink" class="btn btn-primary btn-xl" href="../path1-quiz/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>
+          <span>تقييم المسار الأول</span>
+        </a>
+      </div>
+      <div class="report-actions">
+        <button id="copyBtn" class="btn btn-secondary" type="button">نسخ التقرير للمعلّم</button>
+        <button id="mapBtn" class="btn btn-ghost" type="button">خريطة الرحلة المضيئة</button>
+        <button id="againBtn" class="btn btn-ghost" type="button">العب من جديد</button>
+      </div>
+      <p id="copyStatus" class="copy-status" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- ============ DIALOGS ============ -->
+  <section id="cards" class="dialog hidden" role="dialog" aria-modal="true" aria-labelledby="cardsTitle" tabindex="-1">
+    <div class="dialog-card wide">
+      <h2 id="cardsTitle">بطاقاتي</h2>
+      <p class="fine">في كل محطة تجمع بطاقة أداة. المس البطاقة لتسمعها.</p>
+      <ul id="cardGrid" class="card-grid"></ul>
+      <button class="btn btn-primary dialog-close" type="button">إغلاق</button>
+    </div>
+  </section>
+
+  <section id="help" class="dialog hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle" tabindex="-1">
+    <div class="dialog-card">
+      <h2 id="helpTitle">كيف ألعب؟</h2>
+      <ol class="help-list">
+        <li><b>استمع إلى «شرارة»:</b> تقرأ لك كل شيء. لتسمع مرة أخرى المس زرّ السمّاعة.</li>
+        <li><b>المس المحطة المضيئة</b> في الخريطة لتسافر إليها.</li>
+        <li><b>المس واسحب:</b> حين ترى الشيء يلمع، المسه أو اسحبه بإصبعك.</li>
+        <li><b>اضغط «التالي»</b> حين تنتهي من السماع.</li>
+        <li><b>أجب عن سؤال شرارة:</b> إن أخطأت، اسمع التلميح وحاول مرة أخرى.</li>
+        <li><b>اجمع البطاقات والنجوم،</b> ثم ركّب الدائرة لتأخذ شهادتك.</li>
+      </ol>
+      <p class="fine safety">للسلامة: هذه لعبة. لا نلمس المقابس أو أسلاك البيت أبدًا، ونجرّب الدوائر الحقيقية ببطاريات صغيرة ومع المعلّم فقط.</p>
+      <button class="btn btn-primary dialog-close" type="button">فهمت</button>
+    </div>
+  </section>
+
+  <section id="teacher" class="dialog hidden" role="dialog" aria-modal="true" aria-labelledby="teacherTitle" tabindex="-1">
+    <div class="dialog-card wide">
+      <h2 id="teacherTitle">دليل المعلّم</h2>
+      <dl class="teacher-grid">
+        <dt>الموقع في الدرس</dt><dd>النشاط الغامر للمسار الأول «أتعرّف أدوات الكهرباء» (المستوى المنخفض: أقل من 25 درجة في الاختبار التشخيصي)، قبل تقييم المسار الأول والانتقال إلى المسار الثاني.</dd>
+        <dt>التقنية</dt><dd>لعبة تعليمية تفاعلية عبر الويب (HTML5 وSVG)، مصوّرة ومسموعة: تقرأ الشخصية «شرارة» كل التعليمات بصوت عربي، ويتفاعل التلميذ باللمس والسحب والإفلات. تعمل في Safari على iPad دون تطبيق ودون تسجيل دخول، وعلى الحاسوب بالفأرة.</dd>
+        <dt>الاستراتيجية</dt><dd>التعلّم القائم على اللعب مع الاكتشاف الموجّه: يكتشف التلميذ وظيفة كل أداة بتجريبها، ثم يطبّقها في تحدٍّ.</dd>
+        <dt>المحتوى</dt><dd>محطة البطارية: 2-1 · محطة السلك: 3-1 و1-1 (التيار لا نراه ونرى أثره) · محطة المفتاح: 4-1 · محطة المصباح: 5-1 · الورشة: تركيب دائرة بسيطة بالسحب والإفلات، ومطابقة كل أداة بوظيفتها.</dd>
+        <dt>مراعاة المستوى</dt><dd>نص قليل وجمل قصيرة، وقراءة صوتية لكل تعليمة وسؤال، وصور كبيرة للخيارات، وتلميح مسموع بعد الخطأ، ولا وقت محدّد ولا خسارة.</dd>
+        <dt>التغذية الراجعة</dt><dd>فورية ومكتوبة ومسموعة، ومخصّصة لكل إجابة خاطئة، مع إعادة المحاولة. وتقدّر النجوم الإتقان من المحاولة الأولى.</dd>
+        <dt>الزمن</dt><dd>10 دقائق تقريبًا، فرديًا. ويُفضَّل استخدام سمّاعة الرأس.</dd>
+        <dt>المتابعة</dt><dd>تعرض الشهادة النجوم وبطاقات الأدوات ومستوى كل مهارة، ويمكن نسخها وإرسالها إلى المعلّم، ثم ينتقل التلميذ إلى تقييم المسار الأول.</dd>
+        <dt>الصوت</dt><dd>تستخدم اللعبة الصوت العربي المدمج في الجهاز (متوفّر في Safari على iPad). إن لم يُسمع الصوت، فتأكّد من رفع الصوت وإيقاف الوضع الصامت، والنص مكتوب دائمًا على الشاشة.</dd>
+      </dl>
+      <div class="teacher-actions">
+        <button id="teacherUnlock" class="btn btn-secondary" type="button">معاينة المعلّم: افتح كل المحطات</button>
+        <button class="btn btn-primary dialog-close" type="button">إغلاق</button>
+      </div>
+    </div>
+  </section>
+
+  <canvas id="confetti" aria-hidden="true"></canvas>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"><p></p></div>
+
+
+  <noscript><p class="noscript">تحتاج هذه اللعبة إلى JavaScript. فعّله في إعدادات المتصفح، ثم أعد تحميل الصفحة.</p></noscript>
+</body>
+</html>
