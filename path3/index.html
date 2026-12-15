@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#050c1f">
+  <meta name="description" content="المهندس الصغير: تجربة واقع افتراضي ثلاثية الأبعاد عبر الويب للمسار الثالث (الإثرائي) من درس الدائرة الكهربائية، العلوم للصف الثالث: أضئ بيتًا مظلمًا باختبار المواد وتصميم الأسلاك والمفاتيح وفحص السلامة.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>المهندس الصغير | أضئ البيت المظلم</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="stylesheet" href="./fonts/fonts.css">
+  <link rel="stylesheet" href="./style.css?v=20261215">
+  <script src="./boot.js?v=20261215" defer></script>
+</head>
+<body class="is-loading layout-side">
+  <canvas id="scene" aria-label="بيت افتراضي ثلاثي الأبعاد: اسحب بإصبعك لتنظر حولك، وقرّب بإصبعين"></canvas>
+  <div id="labels" class="labels" aria-label="غرف البيت"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <!-- ============ INTRO ============ -->
+  <main id="intro" class="intro" aria-labelledby="introTitle">
+    <div class="intro-card">
+      <div class="intro-tags">
+        <span class="tag tag-path">المسار الثالث · المستوى المرتفع (إثرائي)</span>
+        <span class="tag tag-tech">واقع افتراضي ثلاثي الأبعاد <span dir="ltr">VR · 3D</span></span>
+      </div>
+      <div class="hero" aria-hidden="true">
+        <svg viewBox="0 0 340 190" class="hero-art">
+          <defs>
+            <radialGradient id="hw" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#ffe7a3"/><stop offset="1" stop-color="#ffb52e"/></radialGradient>
+            <radialGradient id="hglow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd166" stop-opacity=".55"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></radialGradient>
+          </defs>
+          <circle class="h-moon" cx="292" cy="34" r="16"/>
+          <g class="h-stars"><circle cx="40" cy="22" r="1.6"/><circle cx="84" cy="40" r="1.2"/><circle cx="250" cy="70" r="1.3"/><circle cx="20" cy="70" r="1.1"/><circle cx="318" cy="96" r="1.4"/><circle cx="128" cy="14" r="1.2"/></g>
+          <ellipse cx="170" cy="182" rx="160" ry="10" class="h-ground"/>
+          <path class="h-roof" d="M84 78 L170 26 L256 78 Z"/>
+          <rect class="h-body" x="96" y="78" width="148" height="100" rx="3"/>
+          <line class="h-floor" x1="96" y1="128" x2="244" y2="128"/>
+          <g class="h-win">
+            <rect class="w w1" x="108" y="140" width="34" height="28" rx="3"/>
+            <rect class="w w2" x="153" y="140" width="34" height="28" rx="3"/>
+            <rect class="w w5" x="198" y="140" width="34" height="28" rx="3"/>
+            <rect class="w w3" x="112" y="90" width="50" height="28" rx="3"/>
+            <rect class="w w4" x="178" y="90" width="50" height="28" rx="3"/>
+          </g>
+          <path class="h-wire" d="M300 178 V96 H244"/>
+          <path class="h-current" d="M300 178 V96 H244"/>
+          <g class="h-spark">
+            <circle cx="62" cy="96" r="24" fill="url(#hglow)"/>
+            <circle cx="62" cy="96" r="12" fill="url(#hw)"/>
+            <ellipse cx="58" cy="94" rx="1.8" ry="2.6" fill="#1b1430"/><ellipse cx="66" cy="94" rx="1.8" ry="2.6" fill="#1b1430"/>
+            <path d="M58 100 q4 3 8 0" stroke="#1b1430" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+            <path d="M63 76 l-4 7 h3 l-2 6 l6 -8 h-3 l2 -5z" fill="#fff3b0"/>
+          </g>
+        </svg>
+      </div>
+      <h1 id="introTitle">المهندس الصغير</h1>
+      <p class="intro-sub">مهمّة: أضئ البيت المظلم</p>
+      <p class="intro-story">بُني بيت جديد، لكنّ الكهرباء لم تصل إلى غرفه بعد، وحلّ الليل! أنت المهندس الصغير: اختبر المواد، وصمّم الأسلاك والمفاتيح، وافحص السلامة، ثم أضئ البيت كله.</p>
+      <div class="challenge">
+        <b>سؤال التحدي</b>
+        <p>لماذا تُصنع الأسلاك من النحاس وتُغلَّف بالبلاستيك؟</p>
+        <small>ستكتشف الجواب في أثناء مهمّتك.</small>
+      </div>
+      <ul class="mission-chips" aria-label="ملخص المهمة">
+        <li><b>٥</b> غرف</li>
+        <li>أتوقّع · أجرّب · أستنتج</li>
+        <li>أبرّر قراراتي</li>
+        <li><b>١٠</b> دقائق</li>
+      </ul>
+      <div class="name-row">
+        <label for="nameInput">اسم المهندس أو المهندسة</label>
+        <input id="nameInput" maxlength="20" autocomplete="off" placeholder="اكتب اسمك">
+      </div>
+      <button id="startBtn" class="btn btn-primary btn-xl" type="button" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+        <span>ادخل البيت</span>
+      </button>
+      <p id="loadStatus" class="load-status" role="status" aria-live="polite">جارٍ بناء البيت…</p>
+      <div id="desktopQR" class="desktop-qr hidden">
+        <div id="qrBox" class="qr-box" aria-label="رمز QR لفتح النشاط على iPad"></div>
+        <p><b>صُمّم النشاط لجهاز iPad.</b><br>امسح الرمز بكاميرا iPad وافتح الرابط في Safari. ويعمل على الحاسوب أيضًا بالفأرة.</p>
+      </div>
+      <div class="intro-foot">
+        <button id="introTeacher" class="link-btn" type="button">دليل المعلّم</button>
+        <span aria-hidden="true">·</span>
+        <button id="introHelp" class="link-btn" type="button">كيف ألعب؟</button>
+        <span aria-hidden="true">·</span>
+        <button id="introSound" class="link-btn" type="button">الصوت: يعمل</button>
+      </div>
+      <p class="credit" dir="ltr">Three.js (MIT) · Baloo Bhaijaan 2 &amp; Tajawal (OFL) · 3D models and sounds made in code</p>
+    </div>
+  </main>
+
+  <!-- ============ HUD ============ -->
+  <div id="hud" class="hud hidden">
+    <header class="topbar">
+      <div class="brand"><span class="brand-ico" aria-hidden="true"></span><b>المهندس الصغير</b></div>
+      <ol id="progress" class="progress" aria-label="الغرف المضيئة">
+        <li title="الورشة"><i></i></li><li title="غرفة المعيشة"><i></i></li><li title="غرفة النوم"><i></i></li><li title="غرفة الألعاب"><i></i></li><li title="المطبخ"><i></i></li>
+      </ol>
+      <div class="top-actions">
+        <span id="starCount" class="star-count" aria-label="النجوم"><i aria-hidden="true">★</i><b>٠</b></span>
+        <button id="gyroBtn" class="icon-btn hidden" type="button" aria-pressed="false" aria-label="انظر بتحريك الجهاز">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M2.5 9a8 8 0 0 0 0 6M21.5 9a8 8 0 0 1 0 6"/><circle cx="12" cy="17.5" r=".8"/></svg>
+        </button>
+        <button id="soundBtn" class="icon-btn" type="button" aria-label="إيقاف الصوت" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="snd-body" d="M4 9h4l5-4v14l-5-4H4z"/><path class="snd-on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="snd-off" d="M17 9l5 6M22 9l-5 6"/></svg>
+        </button>
+        <button id="menuBtn" class="icon-btn" type="button" aria-label="القائمة" aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+        </button>
+      </div>
+      <div id="menu" class="menu hidden" role="menu">
+        <button id="menuHelp" role="menuitem" type="button">كيف ألعب؟</button>
+        <button id="menuView" role="menuitem" type="button">إعادة زاوية النظر</button>
+        <button id="menuWires" role="menuitem" type="button">إظهار مخطط الأسلاك أو إخفاؤه</button>
+        <button id="menuTeacher" role="menuitem" type="button">دليل المعلّم</button>
+        <button id="menuRestart" role="menuitem" type="button">البدء من جديد</button>
+      </div>
+    </header>
+
+    <div id="bubble" class="bubble hidden" role="status" aria-live="polite">
+      <span class="ava" aria-hidden="true"></span>
+      <p id="bubbleText"></p>
+      <button id="bubbleSpeak" class="icon-btn small" type="button" aria-label="استمع">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>
+      </button>
+    </div>
+
+    <section id="panel" class="panel hidden" aria-labelledby="pTitle">
+      <header class="p-head">
+        <span id="pIcon" class="p-icon" aria-hidden="true"></span>
+        <div class="p-titles"><small id="pRoom"></small><h2 id="pTitle"></h2></div>
+        <span id="pTag" class="p-tag"></span>
+      </header>
+      <ol id="pSteps" class="p-steps" aria-label="خطوات المهمة"></ol>
+      <div id="pSayBox" class="p-say">
+        <span class="ava" aria-hidden="true"></span>
+        <p id="pSay" aria-live="polite"></p>
+        <button id="speakBtn" class="icon-btn small" type="button" aria-label="استمع إلى «ومضة»">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>
+        </button>
+      </div>
+      <div id="pBody" class="p-body"></div>
+      <div id="pActions" class="p-actions"></div>
+    </section>
+
+    <div id="finaleUI" class="finale-ui hidden">
+      <button id="finaleBtn" class="btn btn-primary btn-xl btn-glow" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>
+        <span>شغّل المفتاح الرئيسي</span>
+      </button>
+      <p>أو المس صندوق الكهرباء على جدار البيت</p>
+    </div>
+    <div id="countdown" class="countdown hidden" aria-live="assertive"></div>
+    <button id="certBtn" class="btn btn-primary cert-btn hidden" type="button">شهادتي</button>
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"><p></p></div>
+  </div>
+
+  <!-- ============ CERTIFICATE ============ -->
+  <section id="report" class="report hidden" aria-labelledby="reportTitle">
+    <div class="cert">
+      <div class="cert-ribbon" aria-hidden="true"><span class="ava big"></span></div>
+      <p class="cert-kicker">شهادة</p>
+      <h2 id="reportTitle">المهندس الصغير</h2>
+      <p class="cert-line">تُمنح هذه الشهادة إلى</p>
+      <p id="rName" class="cert-name"></p>
+      <p class="cert-line">تقديرًا لإضاءة البيت كله: اختبار المواد، وتصميم الأسلاك والمفاتيح، وفحص السلامة الكهربائية.</p>
+      <p id="rDate" class="cert-date"></p>
+      <div class="cert-stats">
+        <div><b id="rStars">٠</b><span>النجوم من ١٥</span></div>
+        <div><b id="rPred">٠</b><span>التوقّعات الصحيحة</span></div>
+        <div><b id="rTime">٠</b><span>زمن المهمّة</span></div>
+      </div>
+      <h3>الغرف التي أضأتها</h3>
+      <ul id="rRooms" class="r-rooms"></ul>
+      <h3>مهاراتي في المسار الثالث</h3>
+      <ul id="rSkills" class="r-skills"></ul>
+      <div class="golden">
+        <b>جواب سؤال التحدي</b>
+        <p>تُصنع الأسلاك من <strong>النحاس</strong> لأنه موصل ينقل الكهرباء، وتُغلَّف بـ<strong>البلاستيك</strong> لأنه عازل يحمينا من لمسها.</p>
+      </div>
+      <h3>قواعدي الذهبية</h3>
+      <ol id="rGolden" class="r-golden"></ol>
+      <p id="rNext" class="r-next"></p>
+      <div class="report-actions">
+        <button id="copyBtn" class="btn btn-primary" type="button">نسخ التقرير للمعلّم</button>
+        <button id="exploreBtn" class="btn btn-secondary" type="button">تجوّل في البيت المضيء</button>
+        <button id="againBtn" class="btn btn-ghost" type="button">ابدأ من جديد</button>
+      </div>
+      <p id="copyStatus" class="copy-status" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- ============ DIALOGS ============ -->
+  <section id="help" class="dialog hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle" tabindex="-1">
+    <div class="dialog-card">
+      <h2 id="helpTitle">كيف ألعب؟</h2>
+      <ol class="help-list">
+        <li><b>انظر حولك:</b> اسحب بإصبع واحد لتدور حول البيت، وقرّب أو أبعد بإصبعين. وعلى iPad يمكنك تشغيل زرّ الحركة لتنظر بتحريك الجهاز.</li>
+        <li><b>ادخل الغرفة:</b> المس الغرفة التي عليها «ابدأ هنا».</li>
+        <li><b>استمع إلى «ومضة»:</b> تقرأ لك المهمة، ويمكنك إعادة الاستماع بزرّ السمّاعة.</li>
+        <li><b>جرّب وقرّر:</b> المس الأشياء في الغرفة أو الأزرار في اللوحة.</li>
+        <li><b>برّر:</b> بعد كل قرار مهمّ اختر السبب العلمي «لماذا؟».</li>
+        <li><b>أضئ البيت:</b> بعد الغرف الخمس شغّل المفتاح الرئيسي، ثم استلم شهادتك.</li>
+      </ol>
+      <p class="fine safety">للسلامة: هذا بيت افتراضي. لا نجرّب الكهرباء المنزلية أو المقابس أبدًا، ونستخدم في التجارب بطاريات تعليمية منخفضة الجهد فقط.</p>
+      <button class="btn btn-primary dialog-close" type="button">فهمت</button>
+    </div>
+  </section>
+
+  <section id="teacher" class="dialog hidden" role="dialog" aria-modal="true" aria-labelledby="teacherTitle" tabindex="-1">
+    <div class="dialog-card wide">
+      <h2 id="teacherTitle">دليل المعلّم</h2>
+      <dl class="teacher-grid">
+        <dt>الموقع في الدرس</dt><dd>النشاط الغامر للمسار الثالث «مختبر المواد والسلامة» (المستوى المرتفع: أكثر من 75 درجة في الاختبار التشخيصي)، قبل تقييم المسار وواجهة الهدف التعليمي.</dd>
+        <dt>التقنية</dt><dd>واقع افتراضي ثلاثي الأبعاد عبر الويب (WebGL وThree.js): بيت يتجوّل فيه التلميذ باللمس أو بتحريك جهاز iPad، دون تطبيق ودون تسجيل دخول، في Safari. ويعمل على الحاسوب بالفأرة.</dd>
+        <dt>الاستراتيجية</dt><dd>الاستقصاء الموجّه (أتوقّع، أجرّب، أستنتج) مع التبرير بعد كل قرار، والتعلّم بالتصميم الهندسي (أصمّم، أختبر، أعدّل).</dd>
+        <dt>المحتوى الإثرائي</dt><dd>إ-1 الموصلات والعوازل (الورشة، غرفة المعيشة، غرفة النوم) · إ-2 الكهرباء الساكنة والمتحركة (غرفة الألعاب) · إ-3 السلامة الكهربائية (غرفة المعيشة، المطبخ). ويجيب النشاط عن سؤال التحدي: «لماذا تُصنع الأسلاك من النحاس وتُغلَّف بالبلاستيك؟».</dd>
+        <dt>مستويات التفكير</dt><dd>التحليل (موضع المفتاح في المسار المغلق، تصنيف المواقف)، والتقويم (اختيار أفضل تصميم وأفضل تصرّف وتبريره)، والتركيب (تصميم سلك ومفتاح آمنين).</dd>
+        <dt>البنية</dt><dd>خمس غرف مظلمة تضيء بالتتابع: الورشة (اختبار ست مواد بعد توقّعها) · غرفة المعيشة (تصميم السلك واختباره بيد آلية) · غرفة النوم (موضع المفتاح ومواده) · غرفة الألعاب (دلك البالون وجذب الورق والتصنيف) · المطبخ (البحث عن أربعة أخطار بمصباح يدوي). ثم المفتاح الرئيسي وشهادة المهندس.</dd>
+        <dt>التغذية الراجعة</dt><dd>فورية ومكتوبة ومسموعة، ومخصّصة لكل إجابة خاطئة، مع إعادة المحاولة. تقدّر النجوم الإتقان من المحاولة الأولى.</dd>
+        <dt>الزمن</dt><dd>10 دقائق تقريبًا، فرديًا أو في ثنائيات.</dd>
+        <dt>المتابعة</dt><dd>تعرض الشهادة النجوم ومستوى كل مهارة ودقة التوقّعات، ويمكن نسخها وإرسالها إلى المعلّم.</dd>
+      </dl>
+      <div class="teacher-actions">
+        <button id="teacherUnlock" class="btn btn-secondary" type="button">معاينة المعلّم: افتح كل الغرف</button>
+        <button class="btn btn-primary dialog-close" type="button">إغلاق</button>
+      </div>
+    </div>
+  </section>
+
+  <noscript><p class="noscript">يحتاج هذا النشاط إلى JavaScript. فعّله في إعدادات المتصفح، ثم أعد تحميل الصفحة.</p></noscript>
+</body>
+</html>
