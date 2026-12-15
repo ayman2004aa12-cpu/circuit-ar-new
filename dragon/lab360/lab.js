@@ -525,6 +525,7 @@ function breakHintPulse(b) {
 }
 
 function onPart(b, id, p) {
+  if (id === 'battery' && p) { const lp = b.board.worldToLocal(p.clone()); if (lp.x > -0.09) id = 'plus'; else if (lp.x < -0.38) id = 'minus'; }
   if (id === 'board') { K.toast('المس أحد أجزاء الدائرة 👆', 1200); return; }
   if (b.def.kind === 'trace') return onTrace(b, id, p);
   const brk = b.def.accept[id];
