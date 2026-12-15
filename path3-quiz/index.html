@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تقييم المسار الثالث: مختبر المواد والسلامة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;
+--bg:#ffffff;--ink:#14212b;--soft:#4b5d69;--band:#dccdf3;--bandink:#14212b;
+--wire:#34495e;--line:#dfe5ea;--card:#f4f7f9;--acc:#1565d8;--accink:#ffffff;
+--ok:#1d8a4e;--okbg:#e6f5ec;--no:#c73a2b;--nobg:#fdecea;--mid:#c77a00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Tajawal",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo Bhaijaan 2","Tajawal",sans-serif;line-height:1.2;margin:0}
+h1{font-size:clamp(28px,5.6vw,42px);font-weight:800}
+h2{font-size:clamp(21px,3.8vw,28px);font-weight:800}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.band{background:var(--band);color:var(--bandink);padding:clamp(18px,3.6vw,36px) max(5vw,16px)}
+.wrap{max-width:860px;margin:0 auto}
+main{padding:clamp(18px,3vw,32px) max(5vw,16px) 48px}
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:24px;align-items:center}
+.kick{margin:0;font-weight:700}
+.facts{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 0;padding:0;list-style:none}
+.facts li{background:rgba(255,255,255,.92);color:#14212b;border-radius:999px;padding:5px 14px;font-weight:700;font-size:15px}
+svg.pic{width:100%;max-width:300px;height:auto;display:block;margin-inline-start:auto}
+.start{display:grid;gap:14px;max-width:560px}
+label{font-weight:700}
+input,textarea{font:inherit;font-size:17px;width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+textarea{min-height:120px;resize:vertical}
+.btn{min-height:52px;padding:10px 26px;border:0;border-radius:14px;background:var(--acc);color:var(--accink);font-weight:700;font-size:18px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.note{color:var(--soft);font-size:15px}
+.bar{height:12px;background:var(--line);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--wire);border-radius:999px;transition:width .3s}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}
+.pips{display:flex;gap:6px}
+.pips i{width:14px;height:14px;border-radius:50%;border:2px solid var(--wire)}
+.pips i.ok{background:var(--ok);border-color:var(--ok)}.pips i.no{background:var(--no);border-color:var(--no)}.pips i.cur{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 35%,transparent)}
+.q{font-size:clamp(20px,3.4vw,25px);font-weight:700;margin:16px 0 12px;line-height:1.55}
+.fig{background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px;margin:0 0 14px}
+.fig img{display:block;width:100%;max-width:560px;height:auto;margin:0 auto}
+.opts{display:grid;gap:10px;margin-top:12px}
+.opt{display:flex;align-items:center;gap:14px;text-align:start;width:100%;min-height:58px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font-size:18px}
+.opt b{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--bg);border:2px solid var(--wire);font-family:"Baloo Bhaijaan 2",sans-serif}
+.opt[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card))}
+.opt[aria-pressed=true] b{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}.opt.right b{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.wrong{border-color:var(--no);background:var(--nobg)}.opt.wrong b{background:var(--no);border-color:var(--no);color:#fff}
+.opt:disabled{cursor:default;opacity:1}
+.opt .mk{margin-inline-start:auto;font-weight:800;font-size:22px}
+.fb{border-radius:16px;padding:14px 18px;margin:16px 0 0;border:2px solid}
+.fb.ok{border-color:var(--ok);background:var(--okbg)}.fb.no{border-color:var(--no);background:var(--nobg)}
+.fb h3{font-size:21px;margin:0 0 4px}.fb p{margin:.25em 0}
+.nav{display:flex;justify-content:space-between;gap:12px;margin:20px 0 0;flex-wrap:wrap}
+.say{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);font-weight:700;font-size:15px}
+.say svg{width:20px;height:20px}
+.pad{border:2px dashed var(--wire);border-radius:16px;background:#fffdf5;touch-action:none;display:block;width:100%;height:auto;aspect-ratio:16/10}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.tool{min-height:44px;padding:6px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:15px;display:inline-flex;align-items:center;gap:8px}
+.tool[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card))}
+.tool i{width:16px;height:16px;border-radius:50%;display:inline-block}
+.model{border-radius:16px;padding:14px 18px;margin:16px 0;background:var(--card);border:2px solid var(--line)}
+.levels{display:grid;gap:10px;margin-top:10px}
+.level{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;text-align:start;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}
+.level strong{font-family:"Baloo Bhaijaan 2",sans-serif;font-size:19px;min-width:7.5em}
+.level[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--bg))}
+.score{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:center}
+.num{font-family:"Baloo Bhaijaan 2",sans-serif;font-size:clamp(64px,13vw,100px);font-weight:800;line-height:1}
+.num small{font-size:.35em;opacity:.8}
+.verdict{border-radius:18px;padding:18px 20px;margin:22px 0;border:3px solid}
+.verdict.ok{border-color:var(--ok);background:var(--okbg)}.verdict.no{border-color:var(--mid);background:#fff6e5}
+.verdict h3{font-size:23px;margin-bottom:6px}.verdict p{margin:.3em 0}
+.rev{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.rev li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border-radius:12px;background:var(--card)}
+.rev b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#fff;font-size:16px}
+.rev b.ok{background:var(--ok)}.rev b.no{background:var(--no)}
+.copybox{width:100%;min-height:120px;font:15px/1.5 "Tajawal",sans-serif;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+[hidden]{display:none!important}
+body.in .hero svg,body.in .facts{display:none}body.in .band.top{padding-block:14px}body.in h1{font-size:clamp(21px,3.8vw,28px)}
+@media(max-width:640px){.hero{grid-template-columns:minmax(0,1fr)}.hero svg{max-width:240px;margin:0 auto}.score{grid-template-columns:minmax(0,1fr)}.level{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@keyframes glow{50%{opacity:.5}}.glow{animation:glow 2.4s ease-in-out infinite}
+@keyframes pop{0%{transform:scale(.96);opacity:0}100%{transform:none;opacity:1}}.fb,.verdict{animation:pop .25s ease-out}
+</style>
+</head>
+<body>
+<header class="band top">
+ <div class="wrap hero">
+  <div>
+   <p class="kick">العلوم – الصف الثالث الابتدائي · الدائرة الكهربائية</p>
+   <h1 id="ttl"></h1>
+   <p id="sub" style="margin:.35em 0 0;font-size:18px"></p>
+   <ul class="facts" id="facts"></ul>
+  </div>
+  <svg class="pic" viewBox="0 0 360 230" role="img" aria-label="دائرة كهربائية فيها بطارية ومفتاح مغلق ومصباح مضيء">
+   <circle class="glow" cx="180" cy="58" r="52" fill="#fff6c8" opacity=".9"/>
+   <path d="M60 60H140M220 60H300V180H232M128 180H60V60" fill="none" stroke="#2b3b47" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+   <circle cx="180" cy="50" r="30" fill="#fff3a6" stroke="#6b7f8c" stroke-width="4"/>
+   <path d="M168 58l6-20 6 14 6-14 6 20" fill="none" stroke="#c77a2e" stroke-width="3" stroke-linejoin="round"/>
+   <rect x="164" y="76" width="32" height="18" rx="3" fill="#b9c3ca" stroke="#6b7f8c" stroke-width="3"/>
+   <path d="M140 60h24M196 60h24" stroke="#2b3b47" stroke-width="7" stroke-linecap="round"/>
+   <rect x="128" y="160" width="104" height="40" rx="8" fill="#f2c14b" stroke="#8a6a12" stroke-width="3"/>
+   <rect x="128" y="160" width="30" height="40" rx="8" fill="#7f95a1" stroke="#8a6a12" stroke-width="3"/>
+   <rect x="232" y="171" width="10" height="18" fill="#d5d9dc" stroke="#8a6a12" stroke-width="2"/>
+   <text x="143" y="187" font-size="22" font-weight="700" fill="#fff" text-anchor="middle">−</text>
+   <text x="210" y="188" font-size="24" font-weight="700" fill="#3b2c00" text-anchor="middle">+</text>
+   <rect x="284" y="96" width="32" height="56" rx="6" fill="#ead7b0" stroke="#b59a63" stroke-width="3"/>
+   <circle cx="300" cy="106" r="6" fill="#2b3b47"/><circle cx="300" cy="142" r="6" fill="#2b3b47"/>
+   <path d="M300 106V142" stroke="#6f8794" stroke-width="5" stroke-linecap="round"/>
+   <path d="M100 52l-14-8M100 40l-6-12M260 52l14-8M260 40l6-12" stroke="#2b3b47" stroke-width="3" stroke-linecap="round" class="glow"/>
+  </svg>
+ </div>
+</header>
+
+<main>
+ <div class="wrap">
+  <section id="v-start" aria-labelledby="s-h">
+   <div class="start">
+    <h2 id="s-h">قبل أن تبدأ</h2>
+    <p id="intro" style="margin:0"></p>
+    <p class="note" style="margin:0">بعد كل سؤال اضغط «تحقّق»، فتعرف فورًا هل إجابتك صحيحة ولماذا. ويمكنك الضغط على «استمع» ليُقرأ لك السؤال.</p>
+    <label for="name">اسمك</label>
+    <input id="name" autocomplete="off" placeholder="اكتب اسمك هنا">
+    <div><button class="btn" id="go">ابدأ التقييم</button></div>
+   </div>
+  </section>
+
+  <section id="v-q" hidden>
+   <div class="qhead"><strong id="count"></strong><span class="pips" id="pips" aria-hidden="true"></span></div>
+   <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+   <p class="q" id="qt"></p>
+   <button class="say" id="say" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>استمع</button>
+   <div class="fig" id="fig" hidden><img id="figimg" alt=""></div>
+   <div class="opts" id="opts" role="group" aria-label="البدائل"></div>
+   <div id="open" hidden>
+    <label for="expl" style="display:block;margin:6px 0">١. اكتب تفسيرك بكلماتك</label>
+    <textarea id="expl" placeholder="يضيء المصباح عندما… وينطفئ عندما…"></textarea>
+    <p style="margin:16px 0 4px;font-weight:700">٢. ارسم دائرة يضيء فيها المصباح، ثم ضع علامة باللون الأحمر على موضع يؤدي فصله إلى انطفاء المصباح</p>
+    <div class="tools" role="group" aria-label="أدوات الرسم">
+     <button class="tool" data-c="#14212b" aria-pressed="true"><i style="background:#14212b"></i>قلم الأسلاك</button>
+     <button class="tool" data-c="#c73a2b" aria-pressed="false"><i style="background:#c73a2b"></i>علامة الفصل</button>
+     <button class="tool" data-c="#e0a800" aria-pressed="false"><i style="background:#e0a800"></i>ضوء المصباح</button>
+     <button class="tool" id="undo" type="button">تراجع</button>
+     <button class="tool" id="clr" type="button">امسح الرسم</button>
+    </div>
+    <canvas class="pad" id="pad" width="1200" height="750" aria-label="لوحة الرسم"></canvas>
+    <div class="nav" style="justify-content:flex-start"><button class="btn" id="cmp" type="button">قارن إجابتك بالإجابة النموذجية</button></div>
+    <div id="modelbox" hidden>
+     <div class="model"><h3 style="font-size:20px;margin-bottom:6px">الإجابة النموذجية</h3><p id="model" style="margin:0"></p></div>
+     <p style="font-weight:700;margin:0">اختر مستوى إجابتك بصدق (ويمكن أن يراجعه معلّمك معك):</p>
+     <div class="levels" id="levels" role="group" aria-label="مستوى الإجابة"></div>
+    </div>
+   </div>
+   <div id="fb" aria-live="polite"></div>
+   <div class="nav"><button class="btn ghost" id="prev">السابق</button><button class="btn" id="act" disabled>تحقّق</button></div>
+  </section>
+
+  <section id="v-res" hidden>
+   <div class="band" style="border-radius:22px">
+    <div class="score">
+     <div class="num"><span id="sc"></span><small> / 5</small></div>
+     <div><h2 id="rh"></h2><p id="rs" style="margin:.4em 0 0"></p></div>
+    </div>
+   </div>
+   <div class="verdict" id="verdict"></div>
+   <h2>مراجعة إجاباتي</h2>
+   <ul class="rev" id="rev"></ul>
+   <h2 style="margin-top:26px">أرسل نتيجتك إلى معلّمك</h2>
+   <p class="note">اضغط «انسخ النتيجة» ثم ألصقها في الرسالة إلى معلّمك.</p>
+   <textarea class="copybox" id="sum" readonly aria-label="ملخص النتيجة"></textarea>
+   <div class="nav"><button class="btn" id="copy">انسخ النتيجة</button><button class="btn ghost" id="again">أعد التقييم</button></div>
+   <p class="note" id="copied" aria-live="polite"></p>
+  </section>
+ </div>
+</main>
+
+<script>
+{
+const C={"title": "تقييم المسار الثالث: مختبر المواد والسلامة", "sub": "المستوى المرتفع · بعد تجربة «المهندس الصغير»", "facts": ["5 أسئلة", "تغذية راجعة فورية", "تتقن بـ 4 إجابات صحيحة"], "retry": {"url": "https://ayman2004aa12-cpu.github.io/circuit-ar-new/path3/", "label": "أعد تجربة «المهندس الصغير»"}, "data": {"questions": [{"n": 1, "text": "أيّ السلوكيات الآتية آمن؟", "opts": ["استخدام بطاريات تعليمية منخفضة الجهد في التجارب", "إدخال أداة فلزية في المقبس", "لمس الأسلاك بيد مبللة", "العبث بمقبس الكهرباء في المنزل"], "ans": 0, "why": "البطاريات التعليمية منخفضة الجهد آمنة للتجارب، أما المقابس والأيدي المبللة فخطرة.", "review": "راجع صف «السلامة الكهربائية» في جدول «ما سأتعلّمه»."}, {"n": 2, "text": "أيّ المواد الآتية موصلة للكهرباء؟", "opts": ["ممحاة مطاطية", "مسطرة بلاستيكية", "مشبك ورق فلزي", "عود خشبي"], "ans": 2, "why": "الفلزات موصلة للكهرباء، أما المطاط والبلاستيك والخشب فعازلة.", "review": "راجع صف «الموصلات والعوازل»."}, {"n": 3, "text": "دلكت مريم بالونًا بشعرها فجذب قصاصات الورق. هذا مثال على:", "opts": ["الكهرباء المتحركة", "الكهرباء الساكنة", "المغناطيسية", "الطاقة الضوئية"], "ans": 1, "why": "تتجمّع الكهرباء على سطح البالون عند دلكه، ولا تسري في أسلاك.", "review": "راجع صف «الكهرباء الساكنة والكهرباء المتحركة»."}, {"n": 4, "text": "لماذا تُغلَّف الأسلاك الكهربائية بطبقة من البلاستيك؟", "opts": ["لتصبح الأسلاك أثقل", "لأن البلاستيك يُصدر الضوء", "لأن البلاستيك يجعل الكهرباء أسرع", "لأن البلاستيك مادة عازلة تحمينا من الكهرباء"], "ans": 3, "why": "البلاستيك مادة عازلة، فيمنع وصول الكهرباء إلى أيدينا عند لمس السلك.", "review": "راجع صف «الموصلات والعوازل»."}, {"n": 5, "text": "وضع سعيد ممحاة مطاطية في الفراغ بين سلكين في تجربة البطارية والمصباح. هل يضيء المصباح؟", "opts": ["لا، لأن المطاط مادة عازلة لا تسمح بمرور التيار", "نعم، لأن المطاط موصل للكهرباء", "نعم، لأن الممحاة ليّنة", "لا، لأن الممحاة صغيرة"], "ans": 0, "why": "المطاط عازل، فلا تعبر الكهرباء الفراغ ولا يضيء المصباح. جرّب مشبك ورق فلزيًا بدلًا منه!", "review": "راجع صف «الموصلات والعوازل»."}], "pass": "ممتاز! أتقنت المحتوى الإثرائي. انتقل الآن إلى واجهة الهدف التعليمي لتنفّذ نشاط الواقع المعزّز.", "fail": "راجع جدول «ما سأتعلّمه»، وأعد تجربة المواد، ثم أجب عن الأسئلة مرة أخرى.", "intro": "أجب عن الأسئلة الآتية، وهي مرتبة من الأسهل إلى الأصعب، ثم اضغط «تحقّق من إجاباتي»."}};
+const FIG="";
+const L=["أ","ب","ج","د"];
+const $=id=>document.getElementById(id);
+const D=C.data,QS=D.questions,N=QS.length;
+let st;
+function fresh(){st={name:"",i:0,ans:Array(N).fill(null),done:Array(N).fill(false),expl:"",level:null,strokes:[]}}
+fresh();
+document.title=C.title;$("ttl").textContent=C.title;$("sub").textContent=C.sub;$("intro").textContent=D.intro;
+$("facts").innerHTML=C.facts.map(f=>"<li>"+f+"</li>").join("");
+const isOpen=i=>!QS[i].opts.length;
+function show(v){for(const k of ["start","q","res"])$("v-"+k).hidden=k!==v;document.body.classList.toggle("in",v!=="start");window.scrollTo(0,0)}
+function correct(i){return isOpen(i)?st.level===0:st.ans[i]===QS[i].ans}
+function pips(){$("pips").innerHTML=QS.map((q,i)=>"<i class='"+(st.done[i]?(correct(i)?"ok":"no"):"")+(i===st.i?" cur":"")+"'></i>").join("")}
+function renderQ(){
+ stop();const i=st.i,q=QS[i];
+ $("count").textContent="السؤال "+(i+1)+" من "+N;
+ $("prog").style.width=((i+1)/N*100)+"%";pips();
+ $("qt").textContent=q.text;
+ const f=C.figFor&&C.figFor.includes(q.n);$("fig").hidden=!f;if(f){$("figimg").src=FIG;$("figimg").alt=C.figAlt}
+ $("opts").hidden=isOpen(i);$("open").hidden=!isOpen(i);$("fb").innerHTML="";
+ if(isOpen(i)){renderOpen();}
+ else{
+  $("opts").innerHTML="";
+  q.opts.forEach((o,k)=>{const b=document.createElement("button");b.className="opt";b.type="button";b.dataset.k=k;
+   b.innerHTML="<b>"+L[k]+"</b><span></span><span class='mk' aria-hidden='true'></span>";b.children[1].textContent=o;
+   b.setAttribute("aria-pressed",String(st.ans[i]===k));b.onclick=()=>pick(k);$("opts").appendChild(b)});
+  if(st.done[i])reveal();
+ }
+ $("prev").style.visibility=i===0?"hidden":"visible";
+ actState();
+}
+function actState(){
+ const i=st.i,last=i===N-1;
+ if(isOpen(i)){$("act").textContent=last?"اعرض نتيجتي":"التالي";$("act").disabled=st.level===null;return}
+ if(!st.done[i]){$("act").textContent="تحقّق";$("act").disabled=st.ans[i]===null}
+ else{$("act").textContent=last?"اعرض نتيجتي":"السؤال التالي";$("act").disabled=false}
+}
+function pick(k){const i=st.i;if(st.done[i])return;st.ans[i]=k;for(const b of $("opts").children)b.setAttribute("aria-pressed",String(+b.dataset.k===k));actState()}
+function reveal(){
+ const i=st.i,q=QS[i],ok=st.ans[i]===q.ans;
+ for(const b of $("opts").children){const k=+b.dataset.k;b.disabled=true;
+  if(k===q.ans){b.classList.add("right");b.querySelector(".mk").textContent="✓"}
+  else if(k===st.ans[i]){b.classList.add("wrong");b.querySelector(".mk").textContent="✗"}}
+ const ca="("+L[q.ans]+") "+q.opts[q.ans];
+ $("fb").innerHTML="<div class='fb "+(ok?"ok":"no")+"'><h3>"+(ok?"إجابة صحيحة، أحسنت!":"ليست الإجابة الصحيحة هذه المرة")+"</h3>"+
+  (ok?"":"<p><strong>الإجابة الصحيحة: </strong><span id='ca'></span></p>")+"<p id='why'></p>"+(!ok&&q.review?"<p><strong>إن أخطأت: </strong><span id='rv'></span></p>":"")+"</div>";
+ if(!ok)$("ca").textContent=ca;$("why").textContent=q.why;if(!ok&&q.review)$("rv").textContent=q.review;
+ pips();
+}
+function act(){
+ const i=st.i;
+ if(!isOpen(i)&&!st.done[i]){st.done[i]=true;reveal();actState();return}
+ if(isOpen(i)){st.done[i]=true}
+ if(i<N-1){st.i++;renderQ()}else result();
+}
+// ----- open question (goal Q5) -----
+let ctx,drawing=false,cur=null,color="#14212b";
+function renderOpen(){
+ $("expl").value=st.expl;
+ $("modelbox").hidden=!st.cmp;$("model").textContent=D.model||"";
+ $("levels").innerHTML="";
+ (D.rubric||[]).forEach((r,k)=>{const b=document.createElement("button");b.type="button";b.className="level";b.setAttribute("aria-pressed",String(st.level===k));
+  b.innerHTML="<strong></strong><span></span>";b.children[0].textContent=r[0];b.children[1].textContent=r[1];
+  b.onclick=()=>{st.level=k;for(const c of $("levels").children)c.setAttribute("aria-pressed",String(c===b));actState()};$("levels").appendChild(b)});
+ ctx=$("pad").getContext("2d");redraw();
+}
+function redraw(){if(!ctx)return;ctx.fillStyle="#fffdf5";ctx.fillRect(0,0,1200,750);ctx.lineCap="round";ctx.lineJoin="round";
+ for(const s of st.strokes){ctx.strokeStyle=s.c;ctx.lineWidth=s.c==="#14212b"?9:14;ctx.beginPath();s.p.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));if(s.p.length===1)ctx.lineTo(s.p[0][0]+.1,s.p[0][1]);ctx.stroke()}}
+function pt(e){const r=$("pad").getBoundingClientRect();return[(e.clientX-r.left)/r.width*1200,(e.clientY-r.top)/r.height*750]}
+$("pad").addEventListener("pointerdown",e=>{drawing=true;$("pad").setPointerCapture(e.pointerId);cur={c:color,p:[pt(e)]};st.strokes.push(cur);redraw()});
+$("pad").addEventListener("pointermove",e=>{if(!drawing)return;cur.p.push(pt(e));redraw()});
+const end=()=>{drawing=false;cur=null};$("pad").addEventListener("pointerup",end);$("pad").addEventListener("pointercancel",end);
+for(const t of document.querySelectorAll(".tool[data-c]"))t.onclick=()=>{color=t.dataset.c;for(const u of document.querySelectorAll(".tool[data-c]"))u.setAttribute("aria-pressed",String(u===t))};
+$("undo").onclick=()=>{st.strokes.pop();redraw()};$("clr").onclick=()=>{st.strokes=[];redraw()};
+$("expl").addEventListener("input",()=>{st.expl=$("expl").value});
+$("cmp").onclick=()=>{st.cmp=true;$("modelbox").hidden=false;$("modelbox").scrollIntoView({behavior:"smooth",block:"start"})};
+// ----- speech -----
+function stop(){try{speechSynthesis.cancel()}catch(e){}}
+function speak(){stop();const q=QS[st.i];let t=q.text;q.opts.forEach((o,k)=>t+=". "+L[k]+": "+o);
+ const u=new SpeechSynthesisUtterance(t);u.lang="ar";u.rate=.9;const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith("ar"));if(v)u.voice=v;speechSynthesis.speak(u)}
+if("speechSynthesis" in window){$("say").hidden=false;$("say").onclick=speak}
+// ----- result -----
+function result(){
+ stop();show("res");
+ const sc=QS.reduce((a,q,i)=>a+(correct(i)?1:0),0),pass=sc>=4;
+ $("sc").textContent=sc;
+ $("rh").textContent=(st.name?st.name+"، ":"")+(pass?"أحسنت!":"أنت على الطريق الصحيح");
+ $("rs").textContent=sc+" إجابات صحيحة من "+N+".";
+ const v=$("verdict");v.className="verdict "+(pass?"ok":"no");
+ v.innerHTML="<h3>"+(pass?"أتقنت هذا التقييم":"تحتاج إلى مراجعة قصيرة")+"</h3><p id='vm'></p><div class='nav' id='vb' style='justify-content:flex-start'></div>";
+ $("vm").textContent=pass?D.pass:D.fail;
+ if(C.retry){const a=document.createElement("a");a.className="btn"+(pass?" ghost":"");a.href=C.retry.url;a.target="_blank";a.rel="noopener";a.textContent=C.retry.label;$("vb").appendChild(a)}
+ const rb=document.createElement("button");rb.className="btn ghost";rb.type="button";rb.textContent="أعد الإجابة عن الأسئلة";rb.onclick=retry;$("vb").appendChild(rb);
+ $("rev").innerHTML="";
+ QS.forEach((q,i)=>{const ok=correct(i),li=document.createElement("li");
+  li.innerHTML="<b class='"+(ok?"ok":"no")+"' aria-label='"+(ok?"صحيحة":"خطأ")+"'>"+(ok?"✓":"✗")+"</b><div><strong></strong><div class='note'></div></div>";
+  li.querySelector("strong").textContent="السؤال "+(i+1)+": "+q.text;
+  li.querySelector(".note").textContent=isOpen(i)?("مستوى إجابتك: "+(st.level===null?"لم يُحدَّد":D.rubric[st.level][0])):("الإجابة الصحيحة: ("+L[q.ans]+") "+q.opts[q.ans]+(ok?"":"، وإجابتك: "+(st.ans[i]===null?"—":"("+L[st.ans[i]]+") "+q.opts[st.ans[i]])));
+  $("rev").appendChild(li)});
+ const lines=[C.title,"التلميذ: "+(st.name||"—"),"الدرجة: "+sc+" من "+N+" — "+(pass?"أتقن":"يحتاج إلى مراجعة"),
+  "الإجابات: "+QS.map((q,i)=>(i+1)+(correct(i)?"✓":"✗")).join(" ")];
+ if(QS.some((q,i)=>isOpen(i)))lines.push("تفسير السؤال المفتوح: "+(st.expl||"—"),"مستوى الإجابة (تقدير ذاتي): "+(st.level===null?"—":D.rubric[st.level][0]));
+ $("sum").value=lines.join("\n");
+}
+function retry(){const n=st.name;fresh();st.name=n;show("q");renderQ()}
+$("go").onclick=()=>{st.name=$("name").value.trim();show("q");renderQ()};
+$("name").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
+$("act").onclick=act;
+$("prev").onclick=()=>{if(st.i>0){st.i--;renderQ()}};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("sum").value);$("copied").textContent="نُسخت النتيجة."}catch(e){$("sum").select();$("copied").textContent="حدّد النص وانسخه يدويًا."}};
+$("again").onclick=()=>{fresh();$("name").value="";show("start")};
+document.addEventListener("keydown",e=>{if($("v-q").hidden||isOpen(st.i)||e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA")return;const k="1234".indexOf(e.key);if(k>=0&&!st.done[st.i]&&k<QS[st.i].opts.length)pick(k);if(e.key==="Enter"&&!$("act").disabled)act()});
+}
+</script>
+</body>
+</html>
