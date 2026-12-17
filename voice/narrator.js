@@ -1,7 +1,7 @@
 /* Munsit narration player, shared by every lesson technology.
    Each sentence that a technology speaks has a recorded clip (made with Munsit, voice/clips/<hash>.mp3).
-   speak(text) plays the clips one after another and returns true. If any sentence has no clip,
-   it returns false and the technology falls back to the browser's own Arabic voice, as before. */
+   speak(text) plays the clip of the whole text, or clips of its sentences one after another, and returns true.
+   If any sentence has no clip, it returns false and the technology falls back to the browser's own Arabic voice, as before. */
 (function (root) {
   'use strict';
   var KEEP = /[^\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF0-9A-Za-z\s.,!?\u061F\u060C:;()+\-\u2212=%\/]/g;
@@ -32,7 +32,7 @@
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   if (root.MunsitVoice) return;
 
-  var CLIPS = '0c4fdb31 0e7866b2 132239ea 18676623 1ca85b49 2f7c3bdb 31e4970b 330cd6bf 33f7c24c 3576bed5 38017bdd 44d160b5 4a3e84f1 5b331ca8 5d8844c6 67d5d2ed 6e769b02 790a8188 7a743c51 7cef90d4 89afd025 9551f92d a9731598 ab4f6482 acb93d7a b353d1a8 b91b5c3d c10574d4 c566e8a4 cd4e9997 d457ee53 d77a415a d99cad14 dfdba9b7 e8f6d8a0';
+  var CLIPS = '0c4fdb31 0e7866b2 128fd179 132239ea 18676623 1922db15 1ca85b49 2f7c3bdb 31e4970b 330cd6bf 33f7c24c 3576bed5 3592db93 38017bdd 39b4a112 3f27a4f0 44d160b5 4a3e84f1 5a02070a 5b331ca8 5d8844c6 6354e814 671bfea4 67d5d2ed 6a2b1242 6ce06e2c 6e769b02 70ac0675 790a8188 7a743c51 7cef90d4 89afd025 8ce0df65 8f4f521f 9551f92d 9c4778b4 9db00009 a9731598 ab4f6482 acb93d7a b05e7de1 b353d1a8 b4312aeb b91b5c3d bdba6ace c10574d4 c566e8a4 cd4e9997 d457ee53 d77a415a d99cad14 dfdba9b7 e8f6d8a0 fdb7482f';
   var have = {}; CLIPS.split(' ').forEach(function (h) { if (h) have[h] = 1; });
   var base = (function () {
     var s = document.currentScript && document.currentScript.src;
@@ -83,8 +83,19 @@
     var whole = norm(text).replace(/\.+$/, '');
     if (!whole || !/[\u0600-\u06FF0-9A-Za-z]/.test(whole)) return [];
     var w = find(whole); if (w) return [w];
-    var segs = split(text), hs = [];
-    for (var i = 0; i < segs.length; i++) { var h = find(segs[i]); if (!h) return null; hs.push(h); }
+    // Otherwise cover the text with the longest runs of whole sentences that have a clip.
+    var p = norm(text).match(/[^.!?\u061F]+[.!?\u061F]+|[^.!?\u061F]+$/g) || [], hs = [], i = 0;
+    while (i < p.length) {
+      var j = p.length - 1, h = null;
+      for (; j >= i; j--) {
+        var s = p.slice(i, j + 1).join('').trim().replace(/\.+$/, '');
+        if (j === i && !/[\u0600-\u06FF0-9A-Za-z]/.test(s)) { h = ''; break; }
+        h = find(s); if (h) break;
+      }
+      if (h === null) return null;
+      if (h) hs.push(h);
+      i = j + 1;
+    }
     return hs;
   }
   // If a clip cannot be loaded (offline), read the text with the browser's Arabic voice instead.
