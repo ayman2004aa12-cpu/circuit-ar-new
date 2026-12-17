@@ -102,7 +102,7 @@ function beginJourney() {
   updateStars(); renderCardCount();
   showMap({intro: true});
   setTimeout(() => {
-    if (!voice.available()) return;
+    if (!voice.available() || window.MunsitVoice) return; // recorded voice needs no Arabic system voice
     const n = window.speechSynthesis?.getVoices?.().length || 0;
     if (n && !voice.hasArabic()) toast('لا يوجد صوت عربي في هذا المتصفح، فاقرأ النص على الشاشة. وفي Safari على iPad يعمل الصوت.', 'info', 6500);
   }, 1800);
