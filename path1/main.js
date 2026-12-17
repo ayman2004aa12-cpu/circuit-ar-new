@@ -1,12 +1,12 @@
 // «رحلة الشرارة» — intro, the journey map, the finale and the certificate.
-import * as A from './art.js?v=20261216';
-import {sfx, voice, unlockAudio, setMuted, isMuted, onMuteChange} from './audio.js?v=20261216';
-import {QR_SVG} from './qr.js?v=20261216';
+import * as A from './art.js?v=20261218';
+import {sfx, voice, unlockAudio, setMuted, isMuted, onMuteChange} from './audio.js?v=20261218';
+import {QR_SVG} from './qr.js?v=20261218';
 import {
   S, STAR_MAX, $, el, AR, W, anim, ease, setScene, q, qa, g, place, setOn, pathTool, say, line, nextBtn, clearActions,
   ring, sparkle, floatWord, toast, updateStars, renderCardCount, cardHTML, rain, burst, currentFlow, loops, lerp, closeQuiz,
-} from './core.js?v=20261216';
-import {stationBattery, stationWire, stationSwitch, stationBulb, stationBuild} from './stations.js?v=20261216';
+} from './core.js?v=20261218';
+import {stationBattery, stationWire, stationSwitch, stationBulb, stationBuild} from './stations.js?v=20261218';
 
 const STATIONS = [
   {key: 'battery', name: 'البطارية', title: 'بيت الطاقة', run: stationBattery, pt: {x: 860, y: 212}, badge: {x: 950, y: 275}, lbl: {x: 768, y: 282}},
@@ -103,7 +103,7 @@ function beginJourney() {
   showMap({intro: true});
   setTimeout(() => {
     if (!voice.available()) return;
-    const n = speechSynthesis.getVoices?.().length || 0;
+    const n = window.speechSynthesis?.getVoices?.().length || 0;
     if (n && !voice.hasArabic()) toast('لا يوجد صوت عربي في هذا المتصفح، فاقرأ النص على الشاشة. وفي Safari على iPad يعمل الصوت.', 'info', 6500);
   }, 1800);
 }

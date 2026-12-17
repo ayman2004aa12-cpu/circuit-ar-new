@@ -14,7 +14,7 @@
         new Promise(resolve => setTimeout(resolve, 3000)),
       ]);
     } catch {}
-    const main = await import('./main.js?v=20261216');
+    const main = await import('./main.js?v=20261218');
     await main.init();
     window.__p1ready = true;
     document.body.classList.remove('is-loading');

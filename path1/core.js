@@ -1,7 +1,7 @@
 // «رحلة الشرارة» — shared state, the stage, the narrator bubble, questions, cards, stars and drag helpers.
-import {tween, ease, updateTweens} from './tween.js?v=20261216';
-import {sfx, voice} from './audio.js?v=20261216';
-import {SVGNS, CARDS, icon} from './art.js?v=20261216';
+import {tween, ease, updateTweens} from './tween.js?v=20261218';
+import {sfx, voice} from './audio.js?v=20261218';
+import {SVGNS, CARDS, icon} from './art.js?v=20261218';
 
 export const $ = id => document.getElementById(id);
 export const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -231,7 +231,9 @@ export function ask({q: text, opts, skill = null, kicker = 'سؤال شرارة'
   $('qKicker').textContent = kicker;
   $('qText').textContent = text;
   list.innerHTML = ''; fb.className = 'q-fb hidden'; fb.textContent = ''; next.classList.add('hidden');
-  const order = opts.map((o, i) => i).sort(() => Math.random() - 0.5);
+  // A fixed, mixed order for each question, so the recorded voice reads the options in the order shown.
+  const mix = s => [...s].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261);
+  const order = opts.map((o, i) => i).sort((a, b) => mix(text + opts[a].label) - mix(text + opts[b].label));
   let first = true;
   const spoken = `${text} ${order.map(i => opts[i].label).join('، أم ')}؟`;
   box.classList.remove('hidden');

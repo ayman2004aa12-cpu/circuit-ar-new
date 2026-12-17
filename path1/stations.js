@@ -1,11 +1,11 @@
 // «رحلة الشرارة» — the five stations. Each one is a short script: show, tell, let the child act, check, reward.
-import * as A from './art.js?v=20261216';
-import {sfx, voice} from './audio.js?v=20261216';
+import * as A from './art.js?v=20261218';
+import {sfx, voice} from './audio.js?v=20261218';
 import {
   S, $, el, AR, W, anim, live, ease, setScene, q, qa, g, place, setOn, toSvg, pathTool, say, line, nextBtn, actionBtn, clearActions,
   ring, tapOn, sparkle, floatWord, label, ask, giveCard, award, recordSkill, burst, makeDraggable, returnHome, flyTo,
   currentFlow, loops, lerp, clamp, dist, toast,
-} from './core.js?v=20261216';
+} from './core.js?v=20261218';
 
 const hi = () => (S.name ? `يا ${S.name}` : '');
 
