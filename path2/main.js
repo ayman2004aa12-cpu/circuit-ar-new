@@ -2,8 +2,8 @@
 import * as THREE from '../vendor/three/three.module.js';
 import {Circuit, BOARD_W, BOARD_D, BOARD_T} from './circuit.js';
 import {ViewerStage, ARStage} from './stage.js';
-import * as C from './cases.js';
-import {sfx, voice, unlockAudio, setMuted, isMuted} from './audio.js';
+import * as C from './cases.js?v=20261218';
+import {sfx, voice, unlockAudio, setMuted, isMuted} from './audio.js?v=20261218';
 import {updateTweens, tween, wait, ease} from './tween.js';
 import {QR_SVG} from './qr.js';
 
@@ -789,7 +789,7 @@ function solveCase() {
   const praise = stars === 3 ? 'تحقيق ممتاز من المحاولة الأولى!' : stars === 2 ? 'أحسنت! كشفت الخلل وأصلحته.' : 'أحسنت! تعلّمت من محاولاتك وكشفت الخلل.';
   $('choices').innerHTML = `<div class="solved"><div class="stars" aria-label="${stars} من 3 نجوم">${starHtml}</div><p><b>${praise}</b><br>اكتمل المسار المغلق، فسرى التيار وأضاء المصباح.</p></div>` +
     `<p class="rule"><b>ما تعلّمته (<bdi dir="ltr">${skill.id}</bdi>):</b> ${skill.rule}</p>`;
-  setInstr('حُلّت القضية!');
+  setInstr('حُلّت القضية!', 'حُلّت القضية! اكتمل المسار المغلق، فسرى التيار وأضاء المصباح.');
   const last = app.index >= app.queue.length - 1;
   setActions([{label: last ? 'التالي' : 'القضية التالية', cls: 'btn-primary', id: 'nextBtn', onClick: () => nextCase()}]);
   flyStars(stars);
@@ -842,7 +842,7 @@ function showReport() {
   requestAnimationFrame(() => document.querySelectorAll('#rSkills .bar i').forEach(i => { i.style.width = i.dataset.w + '%'; }));
   sfx.win();
   confetti();
-  voice.speak(`${$('reportTitle').textContent} جمعتم ${app.stars} نجمة من ${maxStars}. ${$('rNext').textContent}`);
+  voice.speak(`${$('reportTitle').textContent} انظروا إلى نجومكم ومهاراتكم في التقرير. ${$('rNext').textContent}`);
 }
 
 function startExtraPractice() {

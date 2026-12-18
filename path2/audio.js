@@ -102,9 +102,30 @@ export const voice = {
     this.arabic = ar.find(v => /ar-SA/i.test(v.lang) && /Maged|Majed|Tarik|Hamed|Zariyah/i.test(v.name)) ||
       ar.find(v => /ar-SA|ar-001/i.test(v.lang)) || ar[0] || null;
   },
-  available() { return 'speechSynthesis' in window; },
+  available() { return !!window.MunsitVoice || 'speechSynthesis' in window; },
+  // Recorded Munsit (Arwa) clips first; the browser's Arabic voice only for a line without a clip.
+  queue: [],
+  playing: false,
+  playNext() {
+    const text = this.queue.shift();
+    if (!text) { this.playing = false; return; }
+    this.playing = true;
+    if (!window.MunsitVoice.speak(text, {onend: () => this.playNext()})) { this.playing = false; this.tts(text, true); }
+  },
   speak(text, {interrupt = true} = {}) {
-    if (muted || !this.enabled || !('speechSynthesis' in window) || !text) return;
+    if (muted || !this.enabled || !text) return;
+    const MV = window.MunsitVoice;
+    if (MV && MV.canPlay(text)) {
+      try { speechSynthesis.cancel(); } catch {}
+      if (interrupt || !this.playing) { this.queue = [text]; MV.stop(); this.playNext(); }
+      else this.queue.push(text);
+      return;
+    }
+    if (interrupt) this.stop();
+    this.tts(text, interrupt);
+  },
+  tts(text, interrupt) {
+    if (!('speechSynthesis' in window)) return;
     try {
       if (interrupt) speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text.replace(/[«»]/g, ''));
@@ -114,5 +135,5 @@ export const voice = {
       speechSynthesis.speak(u);
     } catch (error) { console.warn('speech', error); }
   },
-  stop() { try { speechSynthesis.cancel(); } catch {} },
+  stop() { this.queue = []; this.playing = false; try { window.MunsitVoice?.stop(); } catch {} try { speechSynthesis.cancel(); } catch {} },
 };

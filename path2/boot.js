@@ -29,7 +29,7 @@
       ]);
     } catch {}
     status('تجهيز المختبر…');
-    const main = await import('./main.js?v=20261215');
+    const main = await import('./main.js?v=20261218');
     await main.init({loadXR});
     window.__p2.ready = true;
     document.body.classList.remove('is-loading');

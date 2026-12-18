@@ -257,8 +257,15 @@ export function buildCase(kind, {rng = makeRng(), practice = false, storyIndex} 
     skills: [...new Set(faults.map(f => f.skill))],
     faults,
     state,
-    why: {q: why.q, options: shuffle(rng, why.options)},
+    why: {q: why.q, options: (shuffle(rng, why.options), fixedOrder(why.options))},
   };
+}
+
+// A fixed answer order per case kind (still mixed, so the right answer is not always first),
+// so the recorded narration of the question always matches the buttons on screen.
+function fixedOrder(options) {
+  const mix = t => [...t].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261);
+  return options.slice().sort((a, b) => mix(a.t) - mix(b.t));
 }
 
 export const MAIN_SEQUENCE = ['switch', 'gap', 'lamp', 'pole', 'source', 'double'];
