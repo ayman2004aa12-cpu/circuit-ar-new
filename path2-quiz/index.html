@@ -179,6 +179,7 @@ body.in .hero svg,body.in .facts{display:none}body.in .band.top{padding-block:14
  </div>
 </main>
 
+<script src="../voice/narrator.js?v=20261218c"></script>
 <script>
 {
 const C={"title": "تقييم المسار الثاني: أتتبّع طريق الكهرباء", "sub": "المستوى المتوسط · بعد نشاط الواقع المعزّز «أين الخلل؟»", "facts": ["5 أسئلة", "تغذية راجعة فورية", "تتقن بـ 4 إجابات صحيحة"], "retry": {"url": "https://ayman2004aa12-cpu.github.io/circuit-ar-new/path2/", "label": "أعد نشاط «أين الخلل؟»"}, "data": {"questions": [{"n": 1, "text": "أيّ علامة نجدها على الطرف الموجب للبطارية؟", "opts": ["(−)", "(+)", "(×)", "(=)"], "ans": 1, "why": "يحمل الطرف الموجب العلامة (+)، ويحمل الطرف السالب العلامة (−).", "review": "راجع صف «قطبا البطارية» في جدول «ما سأتعلّمه»."}, {"n": 2, "text": "عندما يكون مفتاح المصباح في وضع الإيقاف (مفتوحًا)، فإن المصباح:", "opts": ["ينطفئ", "يضيء أكثر", "يتغير لونه", "يُصدر صوتًا"], "ans": 0, "why": "في وضع الإيقاف ترتفع قطعة المفتاح المعدنية، فلا تصل الكهرباء إلى المصباح.", "review": "راجع صف «وضعا المفتاح»."}, {"n": 3, "text": "يحتاج المصباح ليتصل بالأسلاك إلى:", "opts": ["نقطة توصيل واحدة", "ثلاث نقاط توصيل", "نقطتي توصيل", "بطاريتين"], "ans": 2, "why": "تدخل الكهرباء إلى المصباح من نقطة وتخرج من الأخرى.", "review": "راجع صف «نقطتا توصيل المصباح»."}, {"n": 4, "text": "تتبّعت هند سلكًا يخرج من البطارية، فوجدته ينتهي قبل المصباح ولا يلمسه. ماذا نسمّي هذا الموضع؟", "opts": ["موضع توصيل", "مصدر الكهرباء", "مفتاح كهربائي", "موضع انفصال (فراغ)"], "ans": 3, "why": "السلك الذي لا يلمس الأداة التالية فيه فراغ، فلا تعبر الكهرباء من خلاله.", "review": "راجع صف «تتبّع السلك»."}, {"n": 5, "text": "أيّ الأجهزة الآتية يصل إليه التيار الكهربائي فيعمل؟", "opts": ["مروحة غير موصولة بالمقبس", "مصباح مكتب موصول بالمقبس ومفتاحه في وضع التشغيل", "كشّاف بلا بطارية", "مذياع نُزعت بطاريته"], "ans": 1, "why": "يعمل الجهاز عندما يصل إليه التيار من مصدر، أما الأجهزة الأخرى فليس لها مصدر متصل بها.", "review": "راجع صف «وصول التيار إلى الجهاز»."}], "pass": "أحسنت! أصبحت مستعدًا للدرس. انتقل الآن إلى واجهة الهدف التعليمي لتنفّذ نشاط الواقع المعزّز.", "fail": "راجع جدول «ما سأتعلّمه»، وأعد النشاط مع زميلك، ثم أجب عن الأسئلة مرة أخرى. ويمكنك مراجعة المسار الأول أيضًا.", "intro": "أجب عن الأسئلة الآتية، وهي مرتبة من الأسهل إلى الأصعب، ثم اضغط «تحقّق من إجاباتي»."}};
@@ -259,10 +260,10 @@ $("undo").onclick=()=>{st.strokes.pop();redraw()};$("clr").onclick=()=>{st.strok
 $("expl").addEventListener("input",()=>{st.expl=$("expl").value});
 $("cmp").onclick=()=>{st.cmp=true;$("modelbox").hidden=false;$("modelbox").scrollIntoView({behavior:"smooth",block:"start"})};
 // ----- speech -----
-function stop(){try{speechSynthesis.cancel()}catch(e){}}
-function speak(){stop();const q=QS[st.i];let t=q.text;q.opts.forEach((o,k)=>t+=". "+L[k]+": "+o);
+function stop(){try{if(window.MunsitVoice)MunsitVoice.stop();speechSynthesis.cancel()}catch(e){}}
+function speak(){stop();const q=QS[st.i];let t=q.text;q.opts.forEach((o,k)=>t+=". "+L[k]+": "+o);if(window.MunsitVoice&&MunsitVoice.speak(t))return;
  const u=new SpeechSynthesisUtterance(t);u.lang="ar";u.rate=.9;const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith("ar"));if(v)u.voice=v;speechSynthesis.speak(u)}
-if("speechSynthesis" in window){$("say").hidden=false;$("say").onclick=speak}
+if(window.MunsitVoice||"speechSynthesis" in window){$("say").hidden=false;$("say").onclick=speak}
 // ----- result -----
 function result(){
  stop();show("res");

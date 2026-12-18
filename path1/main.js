@@ -1,12 +1,12 @@
 // «رحلة الشرارة» — intro, the journey map, the finale and the certificate.
-import * as A from './art.js';
-import {sfx, voice, unlockAudio, setMuted, isMuted, onMuteChange} from './audio.js';
-import {QR_SVG} from './qr.js';
+import * as A from './art.js?v=20261218';
+import {sfx, voice, unlockAudio, setMuted, isMuted, onMuteChange} from './audio.js?v=20261218';
+import {QR_SVG} from './qr.js?v=20261218';
 import {
   S, STAR_MAX, $, el, AR, W, anim, ease, setScene, q, qa, g, place, setOn, pathTool, say, line, nextBtn, clearActions,
   ring, sparkle, floatWord, toast, updateStars, renderCardCount, cardHTML, rain, burst, currentFlow, loops, lerp, closeQuiz,
-} from './core.js';
-import {stationBattery, stationWire, stationSwitch, stationBulb, stationBuild} from './stations.js';
+} from './core.js?v=20261218';
+import {stationBattery, stationWire, stationSwitch, stationBulb, stationBuild} from './stations.js?v=20261218';
 
 const STATIONS = [
   {key: 'battery', name: 'البطارية', title: 'بيت الطاقة', run: stationBattery, pt: {x: 860, y: 212}, badge: {x: 950, y: 275}, lbl: {x: 768, y: 282}},
@@ -102,14 +102,14 @@ function beginJourney() {
   updateStars(); renderCardCount();
   showMap({intro: true});
   setTimeout(() => {
-    if (!voice.available()) return;
-    const n = speechSynthesis.getVoices?.().length || 0;
+    if (!voice.available() || window.MunsitVoice) return; // recorded voice needs no Arabic system voice
+    const n = window.speechSynthesis?.getVoices?.().length || 0;
     if (n && !voice.hasArabic()) toast('لا يوجد صوت عربي في هذا المتصفح، فاقرأ النص على الشاشة. وفي Safari على iPad يعمل الصوت.', 'info', 6500);
   }, 1800);
 }
 function restart() {
   voice.stop();
-  Object.assign(S, {done: new Set(), stars: new Set(), skills: {}, cards: new Set(), build: {misses: 0, done: false}, match: {misses: 0, done: false}, finished: false, t0: performance.now()});
+  Object.assign(S, {done: new Set(), stars: new Set(), skills: {}, cards: new Set(), build: {misses: 0, done: false}, match: {misses: 0, done: false}, finished: false, t0: performance.now(), gapSpot: undefined});
   mapL = 0;
   updateStars(); renderCardCount(); updateProgress();
   showMap({intro: true});
@@ -212,7 +212,7 @@ export async function showMap({intro = false, lit = false} = {}) {
     sfx.spark(); sparkle(860, 212, {n: 16});
     await anim(500, k => { sh.style.opacity = String(k); place(sh, 860, lerp(275, 212, k), 0.62 * k + 0.01); }, ease.outBack);
     await line(`مرحبًا${S.name ? ' يا ' + S.name : ''}! أنا شرارة، شرارة كهربائية صغيرة، وأعيش في البطارية.`);
-    await line('حلّ الليل، وكشّاف سلمى في المخيّم لا يضيء! لنتعرّف معًا أدوات الكهرباء، ثم نركّب دائرة الكشّاف.');
+    await line('حلّ الليل، وكشّاف سلمى في المخيّم لا يضيء! لنتعرّف معًا أدوات الكهرباء وكيف نوصّلها، ثم نركّب دائرة الكشّاف.');
     say('هذه خريطة رحلتنا: أربع محطات وتحدٍّ أخير. المس المحطة المضيئة لنبدأ.');
   } else if (lit) {
     say('خريطة الرحلة المضيئة: الكهرباء تسري في الدائرة كلها.');
@@ -309,10 +309,15 @@ export async function finale() {
 // ------------------------------------------------------------------ certificate
 const SKILLS = [
   ['1-1', 'التيار الكهربائي', 'أعرف أنه سريان الكهرباء في الأسلاك، لا نراه ونرى أثره.'],
+  ['1-2', 'وصول التيار إلى الجهاز', 'أعرف أن الجهاز يعمل عندما يصل إليه التيار من مصدر.'],
   ['2-1', 'البطارية', 'أعرف أنها مصدر الطاقة الكهربائية في الأجهزة الصغيرة.'],
+  ['2-2', 'قطبا البطارية', 'أميّز الطرف الموجب (+) والسالب (−)، وأطابقهما مع العلامات.'],
   ['3-1', 'السلك الكهربائي', 'أعرف أنه ينقل الكهرباء من مكان إلى آخر.'],
+  ['3-2', 'تتبّع السلك', 'أتتبّع السلك في الرسم، وأحدّد موضع انفصاله.'],
   ['4-1', 'المفتاح الكهربائي', 'أعرف أنه يشغّل الجهاز ويوقفه.'],
+  ['4-2', 'وضعا المفتاح', 'أميّز وضع التشغيل (مغلق) ووضع الإيقاف (مفتوح).'],
   ['5-1', 'المصباح الكهربائي', 'أعرف أنه يُصدر الضوء عندما تصل إليه الكهرباء.'],
+  ['5-2', 'نقطتا توصيل المصباح', 'أعرف أن للمصباح نقطتي توصيل: تدخل الكهرباء من إحداهما وتخرج من الأخرى.'],
 ];
 const status = s => (s === 'first' ? ['first', 'أتقنتها من المحاولة الأولى ★'] : s === 'retry' ? ['retry', 'تعلّمتها بعد محاولة'] : ['none', 'لم تُنفَّذ بعد']);
 function minutes() { return Math.max(1, Math.round((performance.now() - S.t0) / 60000)); }
@@ -348,7 +353,7 @@ function reportText() {
     ...SKILLS.map(([k, n]) => `- ${k} ${n}: ${status(S.skills[k])[1].replace(' ★', '')}`),
     `- تركيب الدائرة: ${!S.build.done ? 'لم يُنفَّذ' : S.build.misses || S.build.tries ? `أنجزه بعد محاولة (أخطاء الوضع: ${S.build.misses})` : 'دون أخطاء'}`,
     `- مطابقة الأدوات بوظائفها: ${!S.match.done ? 'لم تُنفَّذ' : S.match.misses ? `أنجزها بعد ${S.match.misses} محاولة خاطئة` : 'من المحاولة الأولى'}`,
-    'الخطوة التالية: تقييم المسار الأول، ثم المسار الثاني.',
+    'الخطوة التالية: تقييم المسار الأول، ثم واجهة الهدف التعليمي.',
   ];
   return lines.join('\n');
 }

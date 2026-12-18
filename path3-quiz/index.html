@@ -179,6 +179,7 @@ body.in .hero svg,body.in .facts{display:none}body.in .band.top{padding-block:14
  </div>
 </main>
 
+<script src="../voice/narrator.js?v=20261218c"></script>
 <script>
 {
 const C={"title": "تقييم المسار الثالث: مختبر المواد والسلامة", "sub": "المستوى المرتفع · بعد تجربة «المهندس الصغير»", "facts": ["5 أسئلة", "تغذية راجعة فورية", "تتقن بـ 4 إجابات صحيحة"], "retry": {"url": "https://ayman2004aa12-cpu.github.io/circuit-ar-new/path3/", "label": "أعد تجربة «المهندس الصغير»"}, "data": {"questions": [{"n": 1, "text": "أيّ السلوكيات الآتية آمن؟", "opts": ["استخدام بطاريات تعليمية منخفضة الجهد في التجارب", "إدخال أداة فلزية في المقبس", "لمس الأسلاك بيد مبللة", "العبث بمقبس الكهرباء في المنزل"], "ans": 0, "why": "البطاريات التعليمية منخفضة الجهد آمنة للتجارب، أما المقابس والأيدي المبللة فخطرة.", "review": "راجع صف «السلامة الكهربائية» في جدول «ما سأتعلّمه»."}, {"n": 2, "text": "أيّ المواد الآتية موصلة للكهرباء؟", "opts": ["ممحاة مطاطية", "مسطرة بلاستيكية", "مشبك ورق فلزي", "عود خشبي"], "ans": 2, "why": "الفلزات موصلة للكهرباء، أما المطاط والبلاستيك والخشب فعازلة.", "review": "راجع صف «الموصلات والعوازل»."}, {"n": 3, "text": "دلكت مريم بالونًا بشعرها فجذب قصاصات الورق. هذا مثال على:", "opts": ["الكهرباء المتحركة", "الكهرباء الساكنة", "المغناطيسية", "الطاقة الضوئية"], "ans": 1, "why": "تتجمّع الكهرباء على سطح البالون عند دلكه، ولا تسري في أسلاك.", "review": "راجع صف «الكهرباء الساكنة والكهرباء المتحركة»."}, {"n": 4, "text": "لماذا تُغلَّف الأسلاك الكهربائية بطبقة من البلاستيك؟", "opts": ["لتصبح الأسلاك أثقل", "لأن البلاستيك يُصدر الضوء", "لأن البلاستيك يجعل الكهرباء أسرع", "لأن البلاستيك مادة عازلة تحمينا من الكهرباء"], "ans": 3, "why": "البلاستيك مادة عازلة، فيمنع وصول الكهرباء إلى أيدينا عند لمس السلك.", "review": "راجع صف «الموصلات والعوازل»."}, {"n": 5, "text": "وضع سعيد ممحاة مطاطية في الفراغ بين سلكين في تجربة البطارية والمصباح. هل يضيء المصباح؟", "opts": ["لا، لأن المطاط مادة عازلة لا تسمح بمرور التيار", "نعم، لأن المطاط موصل للكهرباء", "نعم، لأن الممحاة ليّنة", "لا، لأن الممحاة صغيرة"], "ans": 0, "why": "المطاط عازل، فلا تعبر الكهرباء الفراغ ولا يضيء المصباح. جرّب مشبك ورق فلزيًا بدلًا منه!", "review": "راجع صف «الموصلات والعوازل»."}], "pass": "ممتاز! أتقنت المحتوى الإثرائي. انتقل الآن إلى واجهة الهدف التعليمي لتنفّذ نشاط الواقع المعزّز.", "fail": "راجع جدول «ما سأتعلّمه»، وأعد تجربة المواد، ثم أجب عن الأسئلة مرة أخرى.", "intro": "أجب عن الأسئلة الآتية، وهي مرتبة من الأسهل إلى الأصعب، ثم اضغط «تحقّق من إجاباتي»."}};
@@ -259,10 +260,10 @@ $("undo").onclick=()=>{st.strokes.pop();redraw()};$("clr").onclick=()=>{st.strok
 $("expl").addEventListener("input",()=>{st.expl=$("expl").value});
 $("cmp").onclick=()=>{st.cmp=true;$("modelbox").hidden=false;$("modelbox").scrollIntoView({behavior:"smooth",block:"start"})};
 // ----- speech -----
-function stop(){try{speechSynthesis.cancel()}catch(e){}}
-function speak(){stop();const q=QS[st.i];let t=q.text;q.opts.forEach((o,k)=>t+=". "+L[k]+": "+o);
+function stop(){try{if(window.MunsitVoice)MunsitVoice.stop();speechSynthesis.cancel()}catch(e){}}
+function speak(){stop();const q=QS[st.i];let t=q.text;q.opts.forEach((o,k)=>t+=". "+L[k]+": "+o);if(window.MunsitVoice&&MunsitVoice.speak(t))return;
  const u=new SpeechSynthesisUtterance(t);u.lang="ar";u.rate=.9;const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith("ar"));if(v)u.voice=v;speechSynthesis.speak(u)}
-if("speechSynthesis" in window){$("say").hidden=false;$("say").onclick=speak}
+if(window.MunsitVoice||"speechSynthesis" in window){$("say").hidden=false;$("say").onclick=speak}
 // ----- result -----
 function result(){
  stop();show("res");

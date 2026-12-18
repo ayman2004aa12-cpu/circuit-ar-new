@@ -112,14 +112,17 @@ export const voice = {
       ar.find(v => /Laila|Majed|Maged|Tarik|Hamed|Zariyah|Hoda/i.test(v.name)) ||
       ar.find(v => /ar-SA|ar-001|ar-BH|ar-AE/i.test(v.lang)) || ar[0] || null;
   },
-  available() { return 'speechSynthesis' in window; },
+  available() { return 'speechSynthesis' in window || !!window.MunsitVoice; },
   hasArabic() { if (!this.arabic) this.pickVoice(); return !!this.arabic; },
   clean(text) {
     return String(text).replace(/<[^>]+>/g, '').replace(/[«»⚡✓✗•★]/g, '').replace(/\s+/g, ' ').trim();
   },
   speak(text, {interrupt = true} = {}) {
     this.last = text;
-    if (muted || !this.enabled || !('speechSynthesis' in window) || !text) return;
+    if (muted || !this.enabled || !text) return;
+    // Recorded Munsit voice first; the browser's Arabic voice reads any line that has no clip.
+    if (window.MunsitVoice && window.MunsitVoice.speak(this.clean(text))) { try { speechSynthesis.cancel(); } catch {} return; }
+    if (!('speechSynthesis' in window)) return;
     try {
       const go = () => {
         const u = new SpeechSynthesisUtterance(this.clean(text));
@@ -132,5 +135,5 @@ export const voice = {
       else go();
     } catch (error) { console.warn('speech', error); }
   },
-  stop() { try { speechSynthesis.cancel(); } catch {} },
+  stop() { try { window.MunsitVoice?.stop(); speechSynthesis.cancel(); } catch {} },
 };

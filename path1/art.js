@@ -217,8 +217,80 @@ export function wire(d, {color = 'red', cls = '', id = ''} = {}) {
   </g>`;
 }
 
+// ------------------------------------------------------------------ the second skill of each tool (2-2, 1-2, 4-2, 5-2, 3-2)
+// a big horizontal battery, + cap on the right. Flip it by rotating its inner `.flip` group 180°.
+export function batteryH(cls = '') {
+  return `<g class="battery-h ${cls}"><g class="flip">
+    <ellipse cx="0" cy="54" rx="112" ry="9" fill="#000" opacity=".2"/>
+    <rect x="-112" y="-44" width="204" height="88" rx="22" fill="url(#gBattH)" stroke="#132056" stroke-width="4.5"/>
+    <path d="M48,-44 H70 Q92,-44 92,-22 V22 Q92,44 70,44 H48 Z" fill="url(#gBattTopH)" stroke="#132056" stroke-width="4.5" stroke-linejoin="round"/>
+    <rect x="90" y="-17" width="22" height="34" rx="6" fill="url(#gCapV)" stroke="#2a2f45" stroke-width="4"/>
+    <path d="M-2,-26 L-22,4 H-8 L-15,30 L9,-2 H-5 L3,-26 Z" fill="#ffe066" stroke="#8a5a00" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="-98" y="-32" width="132" height="9" rx="4.5" fill="#fff" opacity=".25"/>
+    <text x="70" y="15" class="pole">+</text>
+    <text x="-80" y="15" class="pole">−</text>
+  </g></g>`;
+}
+
+// the open battery compartment of a flashlight: (−) spring on the left, (+) plate on the right, marks above
+export function battSlot(cls = '') {
+  return `<g class="batt-slot ${cls}">
+    <rect x="-160" y="-112" width="320" height="178" rx="28" fill="#4767ff" stroke="#15205e" stroke-width="5"/>
+    <rect x="-140" y="-50" width="280" height="102" rx="18" fill="#141a46" stroke="#0b0f2e" stroke-width="4"/>
+    <path d="M-136,-30 l10,10 -10,10 10,10 -10,10 10,10 -10,10" fill="none" stroke="#c9ced9" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="128" y="-22" width="9" height="44" rx="3" fill="#e8a25a" stroke="#6b3d12" stroke-width="2.5"/>
+    <g class="slot-mark"><circle cx="-112" cy="-82" r="22" fill="#141a46" stroke="#fff" stroke-width="3"/><text x="-112" y="-68" class="pole slot-pole">−</text></g>
+    <g class="slot-mark"><circle cx="112" cy="-82" r="22" fill="#141a46" stroke="#ffd23f" stroke-width="3"/><text x="112" y="-68" class="pole slot-pole plus">+</text></g>
+  </g>`;
+}
+
+// a wire cut open: two bare copper ends on the board colour (drawn on top of a full wire)
+export function gapArt(vertical = false, bg = '#e6f7ee') {
+  const r = vertical ? 'rotate(90)' : '';
+  return `<g class="gap" transform="${r}"><rect x="-26" y="-16" width="52" height="32" fill="${bg}"/>
+    <rect x="-32" y="-5" width="12" height="10" rx="3" fill="#e8a25a" stroke="#6b3d12" stroke-width="2"/>
+    <rect x="20" y="-5" width="12" height="10" rx="3" fill="#e8a25a" stroke="#6b3d12" stroke-width="2"/></g>`;
+}
+
+// a wire end with a copper clip (the child drags it to a bulb's connection point)
+export function plug(color = 'red') {
+  const c = color === 'black' ? '#1f2236' : '#c8322a';
+  return `<g class="plug"><circle r="30" fill="#fff" fill-opacity="0"/><rect x="-16" y="-14" width="32" height="28" rx="8" fill="${c}" stroke="#140f3a" stroke-width="3.5"/>
+    <rect x="-10" y="-30" width="20" height="18" rx="4" fill="#e8a25a" stroke="#6b3d12" stroke-width="3"/></g>`;
+}
+
+// a desk lamp whose plug is out of the socket
+function deskLampUnplugged() {
+  return `<g><path d="M-60,70 H20" stroke="#5a4a8a" stroke-width="12" stroke-linecap="round"/>
+    <path d="M-20,70 V-10 L30,-40" fill="none" stroke="#5a4a8a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M10,-62 L70,-30 L52,-4 Z" fill="#ff9f1c" stroke="#5c2a00" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M-60,70 Q-90,70 -96,40" fill="none" stroke="#2b2d42" stroke-width="6" stroke-linecap="round"/>
+    <rect x="-110" y="18" width="28" height="22" rx="5" fill="#eef1f8" stroke="#3a4157" stroke-width="3.5"/>
+    <path d="M-102,18 v-10 M-90,18 v-10" stroke="#e8a25a" stroke-width="4" stroke-linecap="round"/>
+    <rect x="-150" y="-50" width="56" height="56" rx="10" fill="#eef1f8" stroke="#3a4157" stroke-width="4"/>
+    <circle cx="-130" cy="-22" r="4" fill="#3a4157"/><circle cx="-114" cy="-22" r="4" fill="#3a4157"/></g>`;
+}
+
+// a lamp holder with n wires attached to n points (for the «how many points» question)
+function lampPoints(n, lit) {
+  const xs = n === 1 ? [-40] : n === 2 ? [-40, 40] : [-40, 0, 40];
+  const wires = xs.map((x, i) => wire(`M${x},57 V${110 + (i % 2) * 10} H${x < 0 ? x - 30 : x + 30}`, {color: i % 2 ? 'black' : 'red'})).join('');
+  const dots = n === 3 ? '<circle cx="0" cy="57" r="9" fill="#e8a25a" stroke="#6b3d12" stroke-width="3"/>' : '';
+  return `<svg viewBox="-120 -170 240 310">${wires}${lampHolder(lit ? 'is-on' : '')}${dots}</svg>`;
+}
+
 // ------------------------------------------------------------------ small picture icons for question options and cards
 export const icon = {
+  battRight: `<svg viewBox="-170 -125 340 200">${battSlot()}<g transform="scale(.97)">${batteryH()}</g></svg>`,
+  battWrong: `<svg viewBox="-170 -125 340 200">${battSlot()}<g transform="rotate(180) scale(.97)">${batteryH()}</g></svg>`,
+  battAny: `<svg viewBox="-170 -125 340 200"><g transform="rotate(-18) scale(.9)">${batteryH()}</g><path d="M-120,-70 A130,90 0 0 1 120,-70" fill="none" stroke="#ff9f1c" stroke-width="9" stroke-linecap="round"/><path d="M120,-70 l-4,-26 M120,-70 l-26,4" stroke="#ff9f1c" stroke-width="9" stroke-linecap="round"/><path d="M120,60 A130,90 0 0 1 -120,60" fill="none" stroke="#ff9f1c" stroke-width="9" stroke-linecap="round"/><path d="M-120,60 l4,26 M-120,60 l26,-4" stroke="#ff9f1c" stroke-width="9" stroke-linecap="round"/></svg>`,
+  flOn: `<svg viewBox="-330 -120 470 220">${flashlight('is-on')}<g transform="translate(30 -1) scale(.7)">${batteryMini()}</g></svg>`,
+  flNoBatt: `<svg viewBox="-330 -120 470 220">${flashlight('')}<g transform="translate(30 -88) scale(.8)">${batteryMini()}</g><path d="M-10,-118 L70,-58 M70,-118 L-10,-58" stroke="#e5383b" stroke-width="10" stroke-linecap="round"/></svg>`,
+  lampUnplug: `<svg viewBox="-170 -90 260 180">${deskLampUnplugged()}</svg>`,
+  pts1: lampPoints(1, false),
+  pts2: lampPoints(2, true),
+  pts3: lampPoints(3, false),
+  battery: `<svg viewBox="-70 -120 140 240">${battery()}</svg>`,
   battery: `<svg viewBox="-70 -120 140 240">${battery()}</svg>`,
   bulb: `<svg viewBox="-80 -120 160 200">${bulb()}</svg>`,
   bulbLit: `<svg viewBox="-110 -150 220 240">${bulb('lit')}</svg>`,
@@ -238,9 +310,9 @@ export const icon = {
 
 // hearts of the tool cards
 export const CARDS = {
-  battery: {name: 'البطارية', fn: 'مصدر الطاقة الكهربائية في الكشّاف وجهاز التحكم والألعاب.', skill: '2-1', icon: 'battery'},
-  wire: {name: 'السلك', fn: 'ينقل الكهرباء من مكان إلى آخر، كما ينقل الطريقُ السيارات.', skill: '3-1', icon: 'wire'},
-  current: {name: 'التيار الكهربائي', fn: 'سريان الكهرباء في الأسلاك. لا نراه، لكن نرى أثره.', skill: '1-1', icon: 'current'},
-  switch: {name: 'المفتاح', fn: 'يشغّل الجهاز ويوقفه من دون أن ننزع البطارية.', skill: '4-1', icon: 'switch'},
-  bulb: {name: 'المصباح', fn: 'يُصدر الضوء عندما تصل إليه الكهرباء.', skill: '5-1', icon: 'bulbLit'},
+  battery: {name: 'البطارية', fn: 'مصدر الطاقة الكهربائية. لها طرفان: موجب (+) وسالب (−)، نطابقهما مع العلامات.', skill: '2-1 · 2-2', icon: 'battery'},
+  wire: {name: 'السلك', fn: 'ينقل الكهرباء من مكان إلى آخر. أتتبّعه لأجد أي انفصال (فراغ) فيه.', skill: '3-1 · 3-2', icon: 'wire'},
+  current: {name: 'التيار الكهربائي', fn: 'سريان الكهرباء في الأسلاك. يعمل الجهاز عندما يصل إليه التيار من مصدر.', skill: '1-1 · 1-2', icon: 'current'},
+  switch: {name: 'المفتاح', fn: 'يشغّل الجهاز ويوقفه. له وضعان: مغلق للتشغيل، ومفتوح للإيقاف.', skill: '4-1 · 4-2', icon: 'switch'},
+  bulb: {name: 'المصباح', fn: 'يُصدر الضوء عندما تصل إليه الكهرباء. له نقطتا توصيل.', skill: '5-1 · 5-2', icon: 'bulbLit'},
 };
