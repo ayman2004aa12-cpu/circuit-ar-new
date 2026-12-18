@@ -2,7 +2,7 @@
 import {THREE, M, Mu, mesh, box, cyl, sph, rbox, tube, wirePath, glow, blobShadow, canvasTexture} from './world.js';
 import {ROOMS, H, D, center} from './house.js';
 import {tween, ease, wait} from './tween.js';
-import {sfx} from './audio.js';
+import {sfx} from './audio.js?v=20261218';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const MAT = {

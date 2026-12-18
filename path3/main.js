@@ -1,9 +1,9 @@
 // «المهندس الصغير» — app controller: intro, overview, the five room missions, finale and the engineer's certificate.
 import {World, THREE} from './world.js';
 import {House, ORDER, ROOMS as HR, UP} from './house.js';
-import {buildRooms} from './rooms.js';
-import * as C from './content.js';
-import {sfx, voice, unlockAudio, setMuted, isMuted, ambience} from './audio.js';
+import {buildRooms} from './rooms.js?v=20261218';
+import * as C from './content.js?v=20261218';
+import {sfx, voice, unlockAudio, setMuted, isMuted, ambience} from './audio.js?v=20261218';
 import {tween, wait, ease} from './tween.js';
 import {QR_SVG} from './qr.js';
 
