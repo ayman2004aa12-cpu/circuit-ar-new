@@ -115,7 +115,7 @@ body.in .hero svg,body.in .facts{display:none}body.in .band.top{padding-block:14
     <h2 id="s-h">قبل أن تبدأ</h2>
     <ol class="steps">
      <li>اقرأ كل سؤال، واضغط الإجابة التي تراها صحيحة. يمكنك الضغط على «استمع» ليُقرأ لك السؤال.</li>
-     <li>تتدرّج الأسئلة من السهل إلى الصعب، ولكل سؤال إجابة واحدة صحيحة.</li>
+     <li>تظهر الأسئلة بترتيب مختلف في كل مرة، ولكل سؤال إجابة واحدة صحيحة.</li>
      <li>في النهاية تظهر درجتك، والمسار الذي تنتقل إليه في الكتاب الرقمي.</li>
     </ol>
     <label for="name">اسمك</label>
@@ -193,26 +193,33 @@ const P=[
 const L=["أ","ب","ج","د"];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let st={v:"start",i:0,ans:Array(20).fill(null),name:""};
+let st={v:"start",i:0,ans:Array(20).fill(null),name:"",ord:null};
+/* Random order: a new order for every pupil. Questions 17 and 18 share one figure ("in the same figure"), so they stay together in that order.
+   st.ans stays in the book's numbering (1-20), so the answer key, the levels and the skills still match. */
+const UNITS=[[0],[1],[2],[3],[4],[5],[6],[7],[8],[9],[10],[11],[12],[13],[14],[15],[16,17],[18],[19]];
+function rnd(n){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}catch(e){return Math.floor(Math.random()*n)}}
+function shuffle(){const u=UNITS.map(x=>x.slice());for(let i=u.length-1;i>0;i--){const j=rnd(i+1);[u[i],u[j]]=[u[j],u[i]]}return u.flat()}
+function okOrd(o){return Array.isArray(o)&&o.length===20&&[...o].sort((a,b)=>a-b).every((v,k)=>v===k)}
+const cur=()=>st.ord[st.i];
 
 function show(v){for(const k of ["start","q","res"])$("v-"+k).hidden=k!==v;st.v=v;document.body.classList.toggle("in",v!=="start");window.scrollTo(0,0)}
 function lvl(i){return i<7?["سهل","l1"]:i<14?["متوسط","l2"]:["صعب","l3"]}
 function renderQ(){
- const q=Q[st.i],[ln,lc]=lvl(st.i);
+ const q=Q[cur()],[ln,lc]=lvl(cur());
  $("count").textContent="السؤال "+(st.i+1)+" من 20";
  $("lvl").textContent=ln;$("lvl").className="lvl "+lc;
  $("prog").style.width=((st.i+1)/20*100)+"%";
  $("qt").textContent=q.t;
  if(q.img){$("fig").hidden=false;$("figimg").src=IMG[q.img];$("figimg").alt=ALT[q.img]}else $("fig").hidden=true;
- $("opts").innerHTML=q.o.map((o,k)=>'<button class="opt" type="button" data-k="'+k+'" aria-pressed="'+(st.ans[st.i]===k)+'"><b>'+L[k]+'</b><span>'+esc(o)+'</span></button>').join("");
+ $("opts").innerHTML=q.o.map((o,k)=>'<button class="opt" type="button" data-k="'+k+'" aria-pressed="'+(st.ans[cur()]===k)+'"><b>'+L[k]+'</b><span>'+esc(o)+'</span></button>').join("");
  $("prev").disabled=st.i===0;
- $("next").disabled=st.ans[st.i]===null;
+ $("next").disabled=st.ans[cur()]===null;
  $("next").textContent=st.i===19?"أنهِ الاختبار":"التالي";
 }
-function pick(k){st.ans[st.i]=k;for(const b of $("opts").children)b.setAttribute("aria-pressed",String(+b.dataset.k===k));$("next").disabled=false}
+function pick(k){st.ans[cur()]=k;for(const b of $("opts").children)b.setAttribute("aria-pressed",String(+b.dataset.k===k));$("next").disabled=false}
 function stop(){try{if(window.MunsitVoice)MunsitVoice.stop();speechSynthesis.cancel()}catch(e){}}
 function speak(){
- try{stop();const q=Q[st.i];const t=q.t+". "+q.o.map((o,k)=>L[k]+": "+o).join(". ");if(window.MunsitVoice&&MunsitVoice.speak(t))return;const u=new SpeechSynthesisUtterance(t);
+ try{stop();const q=Q[cur()];const t=q.t+". "+q.o.map((o,k)=>L[k]+": "+o).join(". ");if(window.MunsitVoice&&MunsitVoice.speak(t))return;const u=new SpeechSynthesisUtterance(t);
  u.lang="ar-SA";u.rate=.9;const v=speechSynthesis.getVoices().find(x=>x.lang&&x.lang.startsWith("ar"));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}
 }
 function result(){
@@ -229,21 +236,21 @@ function result(){
  $("sk").innerHTML=SK.map(g=>'<div class="skg"><h3>'+esc(g.n)+'</h3>'+g.s.map(([id,t])=>{const c=per[id];return '<div class="row"><div>'+esc(id)+' '+esc(t)+'</div><div class="dots"><i class="'+(c>0?"on":"")+'"></i><i class="'+(c>1?"on":"")+'"></i><span class="t'+c+'">'+tag[c]+'</span></div></div>'}).join("")+'</div>').join("");
  const weak=[];SK.forEach(g=>g.s.forEach(([id,t])=>{if(per[id]<2)weak.push(id+" "+t)}));
  const d=new Date();const day=d.getDate()+"/"+(d.getMonth()+1)+"/"+d.getFullYear();
- $("sum").value=["الاختبار التشخيصي – الدائرة الكهربائية (العلوم – الصف الثالث)","الاسم: "+(st.name||"—"),"التاريخ: "+day,"الدرجة: "+score+" من 100","المسار: "+pp.h,"إجابات الأسئلة 1–20: "+st.ans.map(a=>a===null?"—":L[a]).join(" "),"مهارات تحتاج إلى مراجعة: "+(weak.length?weak.join("؛ "):"لا يوجد")].join("\n");
+ $("sum").value=["الاختبار التشخيصي – الدائرة الكهربائية (العلوم – الصف الثالث)","الاسم: "+(st.name||"—"),"التاريخ: "+day,"الدرجة: "+score+" من 100","المسار: "+pp.h,"إجابات الأسئلة 1–20 (بترقيم الكتاب الرقمي): "+st.ans.map(a=>a===null?"—":L[a]).join(" "),"مهارات تحتاج إلى مراجعة: "+(weak.length?weak.join("؛ "):"لا يوجد")].join("\n");
  $("copied").textContent="";
  show("res");
 }
-$("go").addEventListener("click",()=>{st.name=$("name").value.trim();st.i=0;show("q");renderQ();$("qt").focus?.()});
+$("go").addEventListener("click",()=>{st.name=$("name").value.trim();st.i=0;st.ord=shuffle();show("q");renderQ();$("qt").focus?.()});
 $("opts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(b)pick(+b.dataset.k)});
 $("prev").addEventListener("click",()=>{stop();if(st.i>0){st.i--;renderQ()}});
-$("next").addEventListener("click",()=>{stop();if(st.ans[st.i]===null)return;if(st.i<19){st.i++;renderQ()}else result()});
+$("next").addEventListener("click",()=>{stop();if(st.ans[cur()]===null)return;if(st.i<19){st.i++;renderQ()}else result()});
 $("say").addEventListener("click",speak);
 document.addEventListener("keydown",e=>{if(st.v!=="q"||e.target.tagName==="INPUT")return;const n="1234".indexOf(e.key);if(n>=0)pick(n);if(e.key==="Enter"&&!$("next").disabled)$("next").click()});
 $("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("sum").value);$("copied").textContent="نُسخت النتيجة."}catch(e){$("sum").select();$("copied").textContent="حدّد النص واضغط نسخ."}});
-$("again").addEventListener("click",()=>{st={v:"start",i:0,ans:Array(20).fill(null),name:""};$("name").value="";show("start")});
+$("again").addEventListener("click",()=>{st={v:"start",i:0,ans:Array(20).fill(null),name:"",ord:null};$("name").value="";show("start")});
 if(window.MunsitVoice||"speechSynthesis" in window)$("say").hidden=false;
 window.claude?.hot?.snapshot?.(()=>st);
-function start(d){if(d&&Array.isArray(d.ans)&&d.ans.length===20){st=d;$("name").value=st.name||"";if(st.v==="q"){show("q");renderQ()}else if(st.v==="res")result();else show("start")}}
+function start(d){if(d&&Array.isArray(d.ans)&&d.ans.length===20){st=d;if(!okOrd(st.ord))st.ord=shuffle();$("name").value=st.name||"";if(st.v==="q"){show("q");renderQ()}else if(st.v==="res")result();else show("start")}}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
