@@ -69,7 +69,7 @@
   K.sfx.alarm = function () { for (var i = 0; i < 3; i++) { osc('square', 880, 880, 0.14, 0.07, i * 0.32); osc('square', 660, 660, 0.14, 0.07, i * 0.32 + 0.16); } };
   K.sfx.surge = function () { osc('sawtooth', 80, 900, 1.2, 0.08); noise(1.3, 400, 0.3, 'bandpass', 0, 5000); tones([523, 659, 784, 1047, 1319, 1568], 0.12, 0.1, 'triangle', 0.15); };
   K.sfx.clunk = function () { osc('sine', 160, 60, 0.25, 0.4); noise(0.12, 1400, 0.3, 'lowpass'); };
-  K.setMute = function (m) { K.muted = m; try { localStorage.setItem('nuhas_muted', m ? '1' : '0'); } catch (e) {} if (OUT) OUT.gain.value = m ? 0 : 0.9; if (m && window.speechSynthesis) speechSynthesis.cancel(); if (K._mb) K._mb.textContent = m ? '🔇' : '🔊'; };
+  K.setMute = function (m) { K.muted = m; try { localStorage.setItem('nuhas_muted', m ? '1' : '0'); } catch (e) {} if (OUT) OUT.gain.value = m ? 0 : 0.9; if (m && K.stopVoice) K.stopVoice(); if (K._mb) K._mb.textContent = m ? '🔇' : '🔊'; };
 
   /* ---------- الشريط العلوي ---------- */
   K.bar = function (title, steps) {
@@ -101,12 +101,53 @@
     K.speak(plain);
   };
   K.hideGuide = function () { if (G) G.classList.add('k-hidden'); };
-  K.speak = function (t) {
+  /* صوت نُحاس المسجَّل: كل جملة مقطع صوتي في shared/voice/<المفتاح>.mp3، وإن نقص مقطع نعود إلى صوت المتصفح */
+  // تطبيع النص وتقسيمه إلى جمل ومفتاح كل جملة — الدالة نفسها في الموقع وفي مولّد الأصوات
+  function vNorm(t) {
+    return String(t).replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ')
+      .replace(/[\u2600-\u27FF\u2900-\u297F\u2B00-\u2BFF\u2190-\u21FF\u2300-\u23FF\uFE0F\u200D]|[\uD83C-\uDBFF][\uDC00-\uDFFF]/g, '')
+      .replace(/الموجب\s*\+/g, 'الموجب').replace(/السالب\s*\u2212/g, 'السالب')
+      .replace(/(^|\s)\+(?=\s|$|[.!؟?،,:؛…])/g, '$1الموجب').replace(/(^|\s)\u2212(?=\s|$|[.!؟?،,:؛…])/g, '$1السالب')
+      .replace(/[«»"]/g, '').replace(/\s+/g, ' ').replace(/\s+([.!؟?،,:؛…])/g, '$1').trim();
+  }
+  function vSplit(t) {
+    var n = vNorm(t), out = [], re = /[^.!؟?…]+(?:[.!؟?…]+|$)/g, m;
+    while ((m = re.exec(n))) { var s = m[0].trim(); if (s && /[\u0600-\u06FF]/.test(s)) out.push(s); else if (s && out.length) out[out.length - 1] += ' ' + s; }
+    return out;
+  }
+  function vKey(s) { var h = 0x811c9dc5; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
+  function vShort(s) { return s.length < 12 || s.split(/\s+/).filter(function (w) { return /[\u0600-\u06FF]/.test(w); }).length < 3; }
+  function vUnits(t) { var ss = vSplit(t), u = [], b = '';
+    for (var i = 0; i < ss.length; i++) { b = b ? b + ' ' + ss[i] : ss[i]; if (!vShort(b)) { u.push(b); b = ''; } }
+    if (b) { if (u.length) u[u.length - 1] += ' ' + b; else u.push(b); } return u; }
+  var VK = null, VBUF = {}, VSRC = [], VTOK = 0, VOUT = null;
+  try { fetch(BASE + 'voice/manifest.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (m) { if (m && m.keys) { VK = {}; m.keys.forEach(function (k) { VK[k] = 1; }); } }).catch(function () {}); } catch (e) {}
+  function vLoad(k) {
+    if (!VBUF[k]) {
+      VBUF[k] = fetch(BASE + 'voice/' + k + '.mp3').then(function (r) { if (!r.ok) throw new Error('voice ' + r.status); return r.arrayBuffer(); })
+        .then(function (ab) { return new Promise(function (res, rej) { AC.decodeAudioData(ab, res, rej); }); });
+      VBUF[k].catch(function () { delete VBUF[k]; });
+    }
+    return VBUF[k];
+  }
+  K.stopVoice = function () { VTOK++; VSRC.forEach(function (x) { try { x.stop(); } catch (e) {} }); VSRC = []; try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} };
+  function tts(t) {
     try {
-      if (K.muted || !K.voice || !window.speechSynthesis) return;
+      if (!window.speechSynthesis) return;
       var vs = speechSynthesis.getVoices().filter(function (v) { return /^ar/i.test(v.lang); }); if (!vs.length) return;
-      speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t.replace(/[«»⚡✓✔🔌💡🔋]/g, '')); u.lang = vs[0].lang; u.voice = vs[0]; u.rate = 0.95; u.pitch = 0.9; speechSynthesis.speak(u);
+      var u = new SpeechSynthesisUtterance(vNorm(t)); u.lang = vs[0].lang; u.voice = vs[0]; u.rate = 0.95; u.pitch = 0.9; speechSynthesis.speak(u);
     } catch (e) {}
+  }
+  K.speak = function (t) {
+    K.stopVoice(); if (K.muted || !K.voice) return;
+    var us = vUnits(t), ks = us.map(vKey), tok = VTOK;
+    if (!us.length || !VK || !K.audio() || !ks.every(function (k) { return VK[k]; })) { tts(t); return; }
+    if (!VOUT) { VOUT = AC.createGain(); VOUT.gain.value = 1; VOUT.connect(OUT); }
+    Promise.all(ks.map(vLoad)).then(function (bs) {
+      if (tok !== VTOK || K.muted) return;
+      var at = AC.currentTime + 0.04;
+      bs.forEach(function (b) { var x = AC.createBufferSource(); x.buffer = b; x.connect(VOUT); x.start(at); at += b.duration + 0.16; VSRC.push(x); });
+    }).catch(function () { if (tok === VTOK) tts(t); });
   };
   try { if (window.speechSynthesis) speechSynthesis.getVoices(); } catch (e) {}
 

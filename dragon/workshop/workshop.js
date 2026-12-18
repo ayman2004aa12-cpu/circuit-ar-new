@@ -40,9 +40,9 @@
     { title: 'توقّع ثم اختبر', goal: 'أمامك <b>ثلاث دوائر</b>. حلّلها وتوقّع: أيّها يضيء مصباحها؟ اختر لكل دائرة، ثم اضغط <b>اختبر</b>.', mini: true,
       say: 'أنت الآن مهندس الورشة! انظر إلى كل دائرة: هل <b>المسار مغلق</b> من + إلى −؟',
       boards: [
-        { tag: 'أ', grid: function () { return [[T('C', 1), T('BULB', 0), T('SW', 0, { open: false }), T('C', 2)], [T('C', 0), T('BAT', 0), T('S', 0), T('C', 3)]]; }, ans: 1, why: 'أ: المسار مغلق والمفتاح مغلق ✓' },
-        { tag: 'ب', grid: function () { return [[T('C', 1), T('BULB', 0), T('SW', 0, { open: true }), T('C', 2)], [T('C', 0), T('BAT', 0), T('S', 0), T('C', 3)]]; }, ans: 0, why: 'ب: المفتاح مفتوح ✗' },
-        { tag: 'ج', grid: function () { return [[T('C', 1), T('BULB', 0), T('SW', 0, { open: false }), T('C', 2)], [T('C', 0), T('BAT', 0), T('BRK', 0), T('C', 3)]]; }, ans: 0, why: 'ج: سلك مقطوع ✗' }
+        { tag: 'أ', grid: function () { return [[T('C', 1), T('BULB', 0), T('SW', 0, { open: false }), T('C', 2)], [T('C', 0), T('BAT', 0), T('S', 0), T('C', 3)]]; }, ans: 1, why: 'الدائرة أ: المسار مغلق والمفتاح مغلق ✓' },
+        { tag: 'ب', grid: function () { return [[T('C', 1), T('BULB', 0), T('SW', 0, { open: true }), T('C', 2)], [T('C', 0), T('BAT', 0), T('S', 0), T('C', 3)]]; }, ans: 0, why: 'الدائرة ب: المفتاح مفتوح ✗' },
+        { tag: 'ج', grid: function () { return [[T('C', 1), T('BULB', 0), T('SW', 0, { open: false }), T('C', 2)], [T('C', 0), T('BAT', 0), T('BRK', 0), T('C', 3)]]; }, ans: 0, why: 'الدائرة ج: سلك مقطوع ✗' }
       ] }
   ];
 
