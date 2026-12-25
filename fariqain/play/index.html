@@ -50,7 +50,7 @@ button:focus-visible{outline:4px solid #FFC533;outline-offset:3px}
       width: '100%', height: '100%', videoId: id, host: 'https://www.youtube-nocookie.com',
       playerVars: { autoplay: 1, start: Math.floor(from), controls: 0, playsinline: 1, rel: 0, fs: 0, iv_load_policy: 3 },
       events: {
-        onReady: e => { e.target.playVideo(); hint = setTimeout(() => { if (!poll) h.textContent = 'اضغط زر التشغيل في الفيديو، ولا ترِهم الشاشة'; }, 2500); },
+        onReady: e => { e.target.playVideo(); hint = setTimeout(() => { if (!poll) h.textContent = 'لا ترِهم الشاشة. تخطَّ الإعلان إن ظهر، أو اضغط زر التشغيل'; }, 3500); },
         onStateChange: e => {
           if (player !== me) return;
           if (e.data === 1 && !poll) { clearTimeout(hint); h.textContent = 'لا ترِهم الشاشة'; poll = setInterval(() => {

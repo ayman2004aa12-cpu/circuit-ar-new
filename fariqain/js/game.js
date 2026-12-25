@@ -1,5 +1,5 @@
 // فريقين: team trivia. One state object (S), one view per screen, one click handler.
-import { GROUPS, CATS } from './categories.js?v=1ebd25d7';
+import { GROUPS, CATS } from './categories.js?v=782a43a5';
 import qrcode from './qrcode.js';
 
 const BOATS = {
@@ -170,7 +170,7 @@ async function watch(done) {
     width: '100%', height: '100%', videoId: id, host: 'https://www.youtube-nocookie.com',
     playerVars: { autoplay: 1, start: Math.floor(from), controls: 0, playsinline: 1, rel: 0, fs: 0, disablekb: 1, iv_load_policy: 3 },
     events: {
-      onReady: e => { if (clip === me) { e.target.playVideo(); hint = setTimeout(() => { if (clip === me && !poll) say.textContent = 'ليضغط واحد منكم زر التشغيل في الفيديو، والباقون عيونهم مغمضة'; }, 2500); } },
+      onReady: e => { if (clip === me) { e.target.playVideo(); hint = setTimeout(() => { if (clip === me && !poll) say.textContent = 'عيونكم مغمضة. واحد منكم يتخطى الإعلان، أو يضغط زر التشغيل'; }, 3500); } },
       onStateChange: e => { if (clip !== me) return; if (e.data === 1 && !poll) { clearTimeout(hint); say.textContent = sayEyes(see); poll = setInterval(tick, 200); } if (e.data === 0) end(); },
       onError: fail
     }
