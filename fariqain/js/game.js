@@ -1,5 +1,5 @@
 // فريقين: team trivia. One state object (S), one view per screen, one click handler.
-import { GROUPS, CATS } from './categories.js?v=6eb3034c';
+import { GROUPS, CATS } from './categories.js?v=6f74655d';
 import qrcode from './qrcode.js';
 
 const BOATS = {
@@ -265,7 +265,7 @@ const view = {
       <div class="sails">${Object.keys(BOATS).map(b => `<button class="sail" ${act('boat', i + b)} aria-label="القارب ${BOATS[b][0]}" aria-pressed="${S.teams[i].boat === b}" ${S.teams[1 - i].boat === b ? 'disabled' : ''}>${boat(b)}</button>`).join('')}</div></div></div>`;
     return `<main class="start"><div class="head"><img class="pic" src="img/ui/start.webp" alt=""><h1 class="logo big">فريقين</h1></div>
       <div class="teams">${card(0)}${card(1)}</div>
-      <div class="row"><button class="btn y" ${act('toPick')}>اختاروا الفئات</button><button class="btn" ${act('rules')}>كيف نلعب؟</button></div></main>`;
+      <div class="row"><button class="btn y" ${act('toPick')}>اختاروا الفئات</button><button class="btn" ${act('rules')}>كيف نلعب؟</button>${WEB ? `<button class="btn" ${act('mine')}>صور من جهازكم</button>` : ''}</div></main>`;
   },
   pick() {
     return `<main class="pick"><div class="top"><h1>كل فريق يختار ثلاث فئات</h1><input id="find" class="search" type="search" placeholder="ابحثوا عن فئة" aria-label="ابحثوا عن فئة" value="${esc(S.find)}">${brand()}</div>
