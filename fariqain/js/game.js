@@ -1,0 +1,463 @@
+// فريقين: team trivia. One state object (S), one view per screen, one click handler.
+import { GROUPS, CATS } from './categories.js';
+import qrcode from './qrcode.js';
+
+const BOATS = {
+  red: ['الأحمر', '#D23A3E', '#96222A'], purple: ['البنفسجي', '#6B2FA0', '#431A6B'], green: ['الأخضر', '#1C7F46', '#0E5229'],
+  orange: ['البرتقالي', '#C4560C', '#863705'], blue: ['الأزرق', '#2350B8', '#143277'], pink: ['الوردي', '#C2246F', '#821347']
+};
+const LEVELS = [200, 400, 600], KEY = 'fariqain-game', USED = 'fariqain-used';
+const LIFE = { x2: ['chest', 'ضاعف النقاط'], two: ['bubbles', 'جوابان'], swap: ['swap', 'بدّل السؤال'] };
+// WEB: the copy on the game's own site: pictures and sounds are plain files there, and YouTube's player may load
+const WEB = 'web' in document.documentElement.dataset;
+// clip categories stay closed (2) until their clips are approved; the address with #clips opens them for a trial
+const TRY = WEB && location.hash === '#clips', isOpen = c => CATS[c][3] === 1 || (TRY && CATS[c][3] === 2);
+const app = document.getElementById('app'), dlg = document.getElementById('dlg'), toastEl = document.getElementById('toast');
+
+/* ---------- state ---------- */
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage may be off: the game still runs */ } }
+};
+const newTeam = (name, boat) => ({ name, boat, score: 0, life: { x2: 1, two: 1, swap: 1 } });
+const fresh = (teams) => ({
+  v: 2, screen: 'start', sound: true, group: 2, find: '',
+  teams: teams ? teams.map(t => newTeam(t.name, t.boat)) : [newTeam('الشباب', 'red'), newTeam('الكبار', 'purple')],
+  picks: [], cells: [], turn: 0, cur: -1, armed: false, two: false, left: 60, edit: false
+});
+let S = fresh();
+// extras of a question: k kind (1 act, 2 draw), p question picture, r answer picture, b colours, f caption, t seconds, y career, s sound clip, v YouTube clip
+const O = x => x?.q[5] || {}, secs = (x = S.cells[S.cur]) => O(x).t || 60;
+let used = new Set(store.get(USED) || []);
+const save = () => store.set(KEY, S);
+
+/* ---------- small helpers ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const col = i => `--c:${BOATS[S.teams[i].boat][1]};--d:${BOATS[S.teams[i].boat][2]}`;
+const boat = b => `<img class="pic" src="img/ui/${b}.webp" alt="">`;
+const act = (a, v = '') => `data-act="${a}" data-v="${v}"`;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const plain = s => s.toLowerCase().replace(/\u064D/g, 'ي').replace(/[\u064B-\u0652]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+const icon = i => { const [, g, k] = CATS[i], rows = Math.ceil(CATS.filter(c => c[1] === g).length / 6); return `<i style="background-image:url(img/g/${g}.webp);background-position:${(k % 6) * 20}% ${rows > 1 ? Math.floor(k / 6) / (rows - 1) * 100 : 0}%"></i>`; };
+const MENU = `<button class="menu" ${act('menu')} aria-label="القائمة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>`;
+const brand = () => `<div class="brand">${MENU}<button class="logo" ${act('menu')} aria-label="فريقين، القائمة">فريقين</button></div>`;
+let toastT;
+function toast(t) { toastEl.textContent = t; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 2600); }
+
+// Question text: verses, emoji puzzles and dotless words each need their own lettering.
+function rich(q) {
+  let m = q.match(/^(.*?):\s*([^:]*[\u0670\u0671\u06D6-\u06ED][^:]*?)؟?$/);
+  if (m) return `${esc(m[1])}؟<span class="aya">${esc(m[2])}</span>`;
+  m = q.match(/^(.*?)\s*(\p{Extended_Pictographic}.*|\p{Regional_Indicator}.*)$/u);
+  if (m && m[1]) return `${esc(m[1])}<span class="emo">${esc(m[2])}</span>`;
+  m = q.match(/^(.*?):\s*([^:]*[\u066E\u066F\u06A1][^:]*)$/);
+  if (m) return `${esc(m[1])}<span class="emo naked">${esc(m[2])}</span>`;
+  return esc(q);
+}
+
+/* ---------- questions ---------- */
+const files = {};
+function loadGroup(g) {
+  return files[g] ||= fetch(`data/g${g}.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { delete files[g]; throw e; });
+}
+// pictures and sounds come in files of their own: data/p12.json pictures, data/fl.json the flags, data/s12.json sounds; {name: file}
+const packs = {}, PICS = {};
+const file = pic => WEB ? `media/${pic}.${/^s\d/.test(pic) ? 'mp3' : 'webp'}` : PICS[pic];
+function loadPack(d) {
+  if (WEB) return Promise.resolve();
+  return packs[d] ||= fetch(`data/${d}.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(j => { for (const k in j) PICS[`${d}/${k}`] = `data:${/^s\d/.test(d) ? 'audio/mpeg' : 'image/webp'};base64,` + j[k]; }).catch(e => { delete packs[d]; throw e; });
+}
+const src = pic => file(pic) ? `src="${file(pic)}"` : `data-pic="${pic}"`;
+const need = x => { const o = O(x); return [o.p, o.r, o.s, o.y && 'fl/'].filter(Boolean).map(p => p.split('/')[0]); };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const fillPics = () => app.querySelectorAll('img[data-pic]').forEach(i => loadPack(i.dataset.pic.split('/')[0]).then(() => { i.src = PICS[i.dataset.pic]; }).catch(() => toast('لم تصل الصورة. تأكدوا من الإنترنت.')));
+// row: [number, category, level, question, answer, extras]
+async function deal(cat, level, n, skip = []) {
+  const all = (await loadGroup(CATS[cat][1])).filter(r => r[1] === cat && r[2] === level && (TRY || !r[5]?.v));
+  let free = all.filter(r => !used.has(r[0]) && !skip.includes(r[0]));
+  if (free.length < n) { // every question of this level was played: start the level over
+    all.forEach(r => used.delete(r[0]));
+    free = all.filter(r => !skip.includes(r[0]));
+  }
+  return shuffle(free).slice(0, n);
+}
+const markUsed = n => { used.add(n); store.set(USED, [...used]); };
+
+async function startBoard() {
+  app.innerHTML = `<div class="load"><div role="status">نحضّر الأسئلة…</div></div>`;
+  try {
+    const cells = [];
+    for (const p of S.picks) for (const l of LEVELS) (await deal(p.c, l, 2)).forEach(q => cells.push({ c: p.c, l, q, win: null, pts: 0, by: null, x2: false }));
+    // pictures that are late still arrive during play
+    if (WEB) cells.forEach(x => [O(x).p, O(x).r].forEach(p => { if (p) new Image().src = file(p); }));
+    await Promise.race([Promise.allSettled([...new Set(cells.flatMap(need))].map(loadPack)), wait(9000)]);
+    Object.assign(S, { cells, turn: Math.random() < .5 ? 0 : 1, cur: -1, armed: false, screen: 'board' });
+    S.teams.forEach(t => Object.assign(t, { score: 0, life: { x2: 1, two: 1, swap: 1 } }));
+    show();
+    toast(`البداية مع ${S.teams[S.turn].name}`);
+  } catch {
+    app.innerHTML = `<div class="load"><div role="alert">لم تصل الأسئلة. تأكدوا من الإنترنت.<button class="btn y" ${act('go')}>حاولوا مرة أخرى</button></div></div>`;
+  }
+}
+
+/* ---------- sound ---------- */
+let ctx;
+function tone(f, at = 0, len = .16, type = 'triangle', vol = .22) {
+  if (!S.sound || !ctx) return;
+  const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + len);
+  o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + len + .02);
+}
+const sfx = {
+  tap: () => tone(520, 0, .07, 'sine', .12), open: () => { tone(392); tone(587, .09); }, tick: () => tone(980, 0, .06, 'square', .05),
+  over: () => { tone(330, 0, .3, 'sawtooth', .14); tone(247, .28, .5, 'sawtooth', .14); }, good: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .09, .22)),
+  bell: () => [0, .28, .56].forEach(t => { tone(1175, t, .5, 'sine', .4); tone(1760, t, .4, 'sine', .22); }), none: () => tone(262, 0, .25, 'sine', .16), win: () => [523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, i * .14, .3))
+};
+addEventListener('pointerdown', () => { try { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch { /* no sound on this device */ } }, true);
+
+// a question's sound clip: an audio element, or the sound engine where the page may not play one
+let clip = null;
+function hush() { const c = clip; clip = null; if (c) { c.stop(); app.querySelector('.hear')?.classList.remove('on'); } }
+async function hear(done) {
+  hush();
+  const id = O(S.cells[S.cur]).s, b = app.querySelector('.hear'), me = clip = { stop() {} };
+  const end = () => { if (clip !== me) return; hush(); if (b) b.lastElementChild.textContent = 'أعيدوا المقطع'; done?.(); };
+  b?.classList.add('on');
+  try {
+    if (!file(id)) await loadPack(id.split('/')[0]);
+    if (clip !== me) return;
+    const a = new Audio(file(id)); a.onended = end; me.stop = () => a.pause();
+    try { await a.play(); } catch (e) {
+      if (e.name === 'NotAllowedError' || !ctx || WEB) throw e;
+      const buf = await ctx.decodeAudioData(Uint8Array.from(atob(PICS[id].split(',')[1]), c => c.charCodeAt(0)).buffer);
+      if (clip !== me) return;
+      const n = ctx.createBufferSource(); n.buffer = buf; n.connect(ctx.destination); n.onended = end; me.stop = () => { n.onended = null; n.stop(); }; n.start();
+    }
+  } catch (e) {
+    if (clip !== me) return;
+    hush(); if (e.name !== 'NotAllowedError') toast('لم يصل المقطع. تأكدوا من الإنترنت ثم اضغطوا الزر.');
+  }
+}
+const hearBtn = (t = 'اسمعوا المقطع') => `<button class="hear" ${act('hear')}><svg viewBox="0 0 24 24" aria-hidden="true"><path class="p" d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/><g class="w"><rect x="3" y="9" width="3" height="6" rx="1.5"/><rect x="8" y="5" width="3" height="14" rx="1.5"/><rect x="13" y="8" width="3" height="8" rx="1.5"/><rect x="18" y="4" width="3" height="16" rx="1.5"/></g></svg><span>${t}</span></button>`;
+
+/* ---------- YouTube clips ---------- */
+// v: [video, start second, 1 = the picture is part of the question]. YouTube shows the title for the first seconds,
+// so both teams close their eyes: until the bell after EYES seconds, or until the clip ends where the picture gives the answer away.
+const EYES = 6, CLIP = 15;
+let ytApi;
+const loadYT = () => ytApi ||= new Promise((ok, no) => {
+  window.onYouTubeIframeAPIReady = ok;
+  const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = no; document.head.append(s); setTimeout(no, 15000);
+}).catch(() => { ytApi = null; throw new Error('no player'); });
+const sayEyes = see => see ? 'غمّضوا عيونكم قبل التشغيل، وافتحوها عند الجرس' : 'غمّضوا عيونكم واسمعوا، وافتحوها عند الجرس';
+async function watch(done) {
+  hush();
+  const [id, at, see] = O(S.cells[S.cur]).v, from = see ? Math.max(0, at - EYES) : at, len = see ? EYES + CLIP : CLIP;
+  const panel = app.querySelector('.panel'), b = panel.querySelector('.hear'), say = panel.querySelector('.eyes'), tv = panel.querySelector('.tv');
+  let poll, hint, player, open = false;
+  const me = clip = { stop() { clearInterval(poll); clearTimeout(hint); try { player?.destroy(); } catch { /* the player is gone already */ } tv.innerHTML = ''; panel.classList.remove('run'); b.lastElementChild.textContent = 'أعيدوا المقطع'; say.textContent = sayEyes(see); } };
+  const end = () => { if (clip !== me) return; hush(); say.textContent = see ? 'انتهى المقطع. ما الجواب؟' : 'افتحوا عيونكم! ما الجواب؟'; if (!open) sfx.bell(); fitAll(); done?.(); };
+  const fail = () => { if (clip !== me) return; hush(); say.innerHTML = `<span>هذا المقطع لا يعمل الآن.</span><button class="btn y" ${act('other')}>هاتوا سؤالًا آخر</button>`; say.classList.add('bad'); fitAll(); };
+  b.classList.add('on'); b.lastElementChild.textContent = 'أوقفوا المقطع'; panel.classList.add('run'); tv.innerHTML = '<div></div>';
+  try { await loadYT(); } catch { return fail(); }
+  if (clip !== me) return;
+  const tick = () => {
+    const t = (player.getCurrentTime?.() || 0) - from;
+    if (see && !open && t >= EYES) { open = true; sfx.bell(); say.textContent = 'افتحوا عيونكم وشاهدوا!'; }
+    if (t >= len) end();
+  };
+  player = new YT.Player(tv.firstElementChild, {
+    width: '100%', height: '100%', videoId: id, host: 'https://www.youtube-nocookie.com',
+    playerVars: { autoplay: 1, start: Math.floor(from), controls: 0, playsinline: 1, rel: 0, fs: 0, disablekb: 1, iv_load_policy: 3 },
+    events: {
+      onReady: e => { if (clip === me) { e.target.playVideo(); hint = setTimeout(() => { if (clip === me && !poll) say.textContent = 'ليضغط واحد منكم زر التشغيل في الفيديو، والباقون عيونهم مغمضة'; }, 2500); } },
+      onStateChange: e => { if (clip !== me) return; if (e.data === 1 && !poll) { clearTimeout(hint); say.textContent = sayEyes(see); poll = setInterval(tick, 200); } if (e.data === 0) end(); },
+      onError: fail
+    }
+  });
+}
+
+/* ---------- clock ---------- */
+let ticking = null, endAt = 0;
+function clock(run) {
+  clearInterval(ticking); ticking = null;
+  if (run && S.left > 0) {
+    endAt = performance.now() + S.left * 1000;
+    ticking = setInterval(() => {
+      const left = Math.max(0, Math.ceil((endAt - performance.now()) / 1000));
+      if (left === S.left) return;
+      S.left = left;
+      if (left && left <= 10) sfx.tick();
+      if (!left) { clock(false); sfx.over(); toast('انتهى الوقت'); }
+      if (left % 5 === 0) save();
+      paintClock();
+    }, 150);
+  }
+  paintClock();
+}
+function paintClock() {
+  const sun = app.querySelector('.sun'); if (!sun) return;
+  sun.querySelector('output').textContent = S.left;
+  sun.classList.toggle('low', S.left <= 10);
+  const full = secs(), lit = Math.ceil(S.left / (full / 12));
+  sun.querySelectorAll('.ray').forEach((r, i) => r.style.opacity = i >= 12 - lit ? 1 : .22);
+  const b = app.querySelector('[data-act=time]');
+  if (b) { b.textContent = ticking ? 'أوقف الوقت' : S.left === full ? 'ابدأ الوقت' : S.left ? 'أكمل الوقت' : 'أعد الوقت'; }
+}
+
+/* ---------- views ---------- */
+const view = {
+  start() {
+    const card = i => `<div class="tcard" style="${col(i)}">${boat(S.teams[i].boat)}<div>
+      <input id="name${i}" type="text" maxlength="14" autocomplete="off" value="${esc(S.teams[i].name)}" aria-label="اسم الفريق ${i ? 'الثاني' : 'الأول'}">
+      <div class="sails">${Object.keys(BOATS).map(b => `<button class="sail" ${act('boat', i + b)} aria-label="القارب ${BOATS[b][0]}" aria-pressed="${S.teams[i].boat === b}" ${S.teams[1 - i].boat === b ? 'disabled' : ''}>${boat(b)}</button>`).join('')}</div></div></div>`;
+    return `<main class="start"><div class="head"><img class="pic" src="img/ui/start.webp" alt=""><h1 class="logo big">فريقين</h1></div>
+      <div class="teams">${card(0)}${card(1)}</div>
+      <div class="row"><button class="btn y" ${act('toPick')}>اختاروا الفئات</button><button class="btn" ${act('rules')}>كيف نلعب؟</button></div></main>`;
+  },
+  pick() {
+    return `<main class="pick"><div class="top"><h1>كل فريق يختار ثلاث فئات</h1><input id="find" class="search" type="search" placeholder="ابحثوا عن فئة" aria-label="ابحثوا عن فئة" value="${esc(S.find)}">${brand()}</div>
+      <div class="chips">${GROUPS.map((g, i) => `<button class="chip" ${act('group', i)} aria-pressed="${!S.find && S.group === i}">${esc(g)}</button>`).join('')}</div>
+      <div class="tiles">${tiles()}</div><div class="tray">${tray()}</div></main>`;
+  },
+  board() {
+    const plate = i => `<button class="plate ${i ? 'b' : ''} ${S.turn === i ? 'on' : ''}" style="${col(i)}" ${act('team', i)} aria-label="${esc(S.teams[i].name)}، ${S.teams[i].score} نقطة${S.turn === i ? '، دورهم الآن' : ''}">${boat(S.teams[i].boat)}<span class="n">${esc(S.teams[i].name)}</span><span class="s">${S.teams[i].score}</span>${S.turn === i ? '<span class="turn">دورهم الآن</span>' : ''}</button>`;
+    const cell = (x, k) => x.win === null
+      ? `<button class="val v${x.l}" ${act('open', k)} aria-label="${esc(CATS[x.c][0])}، ${x.l}">${x.l}</button>`
+      : `<button class="val done" ${act('review', k)} aria-label="${esc(CATS[x.c][0])}، ${x.l}، ${x.win < 0 ? 'لم يجب أحد' : 'أجاب ' + esc(S.teams[x.win].name)}، راجعوا السؤال">${x.win < 0 ? '' : boat(S.teams[x.win].boat)}</button>`;
+    const set = i => `<div class="set ${i ? 'b' : ''} ${S.turn === i ? '' : 'rest'}" style="${col(i)}">${Object.keys(LIFE).map(k => lifeBtn(i, k)).join('')}</div>`;
+    const cats = S.picks.map((p, c) => {
+      const at = c * 6, side = o => `<div class="col">${[0, 2, 4].map(r => cell(S.cells[at + r + o], at + r + o)).join('')}</div>`;
+      return `<section class="cat">${side(0)}<div class="mid"><img src="img/c/${p.c}.webp" alt=""><b>${esc(CATS[p.c][0])}</b></div>${side(1)}</section>`;
+    }).join('');
+    const left = S.cells.filter(x => x.win === null).length;
+    return `<main class="board"><div class="scores">${plate(0)}${brand()}${plate(1)}</div><div class="grid">${cats}</div>
+      ${left ? `<div class="lifes">${set(0)}<div class="left">${left > 10 ? `بقي ${left} سؤالًا` : left === 1 ? 'بقي سؤال واحد' : left === 2 ? 'بقي سؤالان' : `بقيت ${left} أسئلة`}</div>${set(1)}</div>` : `<div class="finish"><button class="btn y" ${act('end')}>أعلنوا الفائز</button></div>`}</main>`;
+  },
+  q() {
+    const x = S.cells[S.cur], [, , , q] = x.q, o = O(x), side = o.y || o.p;
+    const text = !o.k ? rich(q) : taboo(x) ? 'اشرح الكلمة لفريقك دون الكلمات الممنوعة' : esc(q);
+    return `<main class="play" style="${col(S.turn)}">${top()}
+      <section class="panel ${side ? 'withpic' : ''}"><img class="isle pic" src="img/c/${x.c}.webp" alt="">${sun()}${tag(x)}
+      ${o.y ? career(o.y) : o.p ? `<img class="shot ${/^fl/.test(o.p) ? 'flag' : 'photo'}" ${src(o.p)} alt="صورة السؤال">` : ''}
+      <h1 class="ask fit" data-max="${side ? 44 : o.k || o.s || o.v ? 56 : 76}" data-tall="${side ? 24 : o.k ? 28 : o.s || o.v ? 34 : 40}"><span>${text}</span></h1>
+      ${o.k ? secret(x) : ''}${o.v ? `<p class="eyes" role="status">${sayEyes(o.v[2])}</p><div class="tv"></div>` : ''}${o.s ? hearBtn() : o.v ? hearBtn('شغّلوا المقطع') : ''}
+      ${S.two ? '<p class="note">لهم جوابان على هذا السؤال</p>' : ''}</section>
+      <div class="foot"><div class="set">${lifeBtn(S.turn, 'two')}${lifeBtn(S.turn, 'swap')}</div>
+      <div class="go"><button class="btn" ${act('time')}>ابدأ الوقت</button><button class="btn y" ${act('answer')}>أظهر الإجابة</button></div></div></main>`;
+  },
+  a() {
+    const x = S.cells[S.cur], [, , , q, a] = x.q, o = O(x), g = CATS[x.c][1];
+    const give = i => { const p = x.l * (x.x2 && x.by === i ? 2 : 1); return `<button class="btn t" style="${col(i)}" ${act('award', i)} ${S.edit ? `aria-pressed="${x.win === i}"` : ''}>${boat(S.teams[i].boat)}<span class="nm">${esc(S.teams[i].name)}</span><span dir="ltr">+${p}</span></button>`; };
+    const fig = o.v ? `<div class="fig tv"><iframe src="https://www.youtube-nocookie.com/embed/${o.v[0]}?start=${o.v[1]}&rel=0&playsinline=1" title="المقطع" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : o.b ? `<div class="fig dots">${o.b.split(' ').map(c => `<i style="background:${c}"></i>`).join('')}</div>`
+      : o.r ? `<figure class="fig ${/^fl/.test(o.r) ? 'flag' : ''}"><img class="real" ${src(o.r)} alt="">${o.f ? `<figcaption>${esc(o.f)}</figcaption>` : ''}</figure>` : '';
+    return `<main class="play ans" style="${col(x.by ?? S.turn)}">${top(S.edit)}
+      <section class="panel ${fig ? 'two' : ''}">${fig || `<img class="isle pic pop" src="img/c/${x.c}.webp" alt="">`}
+      <p class="small">${rich(q)}</p><h1 class="fit" data-max="${fig ? 92 : 112}" data-tall="${fig ? 48 : 76}"><span>${esc(a)}</span></h1><p class="ask2">من أجاب؟</p></section>
+      <div class="awards">${give(0)}${give(1)}<button class="btn" ${act('award', -1)} ${S.edit ? `aria-pressed="${x.win === -1}"` : ''}>لا أحد</button></div></main>`;
+  },
+  win() {
+    const [a, b] = S.teams, d = a.score - b.score, w = d > 0 ? a : b;
+    const f = i => `<div class="final" style="${col(i)}">${boat(S.teams[i].boat)}<span>${esc(S.teams[i].name)}</span><b>${S.teams[i].score}</b></div>`;
+    const conf = [[4, 8, 21, 0], [75, 6, 21, 140], [23, 1, 14, 60], [63, 2, 14, -50], [1, 50, 15, 200], [83, 50, 15, 30]].map(([x, y, s, r]) => `<img class="conf" src="img/ui/conf.webp" alt="" style="left:${x}%;top:${y}%;width:max(${s}vw,130px);transform:rotate(${r}deg);--r2:${r + 14}deg">`).join('');
+    return `<main class="win">${conf}<div class="head"><img class="pic pop" src="img/ui/win.webp" alt=""><h1 class="logo big">${d ? 'فاز ' + esc(w.name) : 'تعادل الفريقان'}</h1></div>
+      <div class="finals">${f(0)}${f(1)}</div>
+      <div class="row"><button class="btn y" ${act('again')}>جولة ثانية بفئات جديدة</button><button class="btn" ${act('teams')}>غيّروا الفرق</button><button class="btn" ${act('back')}>راجعوا اللوحة</button></div></main>`;
+  }
+};
+// a player's career: [years, club, flag, matches, goals, 1 = on loan]
+const career = y => `<div class="career" style="--n:${y.length + 1}"><div class="hd"><span>السنوات</span><span></span><span>النادي</span><span>مباريات</span><span>أهداف</span></div>${y.map(r => `<div><span dir="auto">${esc(r[0])}</span><img ${src('fl/' + r[2])} alt=""><span>${esc(r[1])}${r[5] ? '<small>إعارة</small>' : ''}</span><b>${r[3]}</b><b>${r[4]}</b></div>`).join('')}</div>`;
+// acting and drawing: the word travels to one player's phone as a QR code
+const taboo = x => CATS[x.c][0] === 'الكلمة الممنوعة';
+const banned = x => taboo(x) ? x.q[3].split(':').slice(1).join(':').trim() : '';
+qrcode.stringToBytes = t => [...new TextEncoder().encode(t)];
+function qr(t) {
+  const c = qrcode(0, 'M'); c.addData(t); c.make();
+  const n = c.getModuleCount(); let d = '';
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (c.isDark(r, k)) d += `M${k} ${r}h1v1h-1z`;
+  return `<svg class="qr" viewBox="-3 -3 ${n + 6} ${n + 6}" shape-rendering="crispEdges" role="img" aria-label="رمز QR فيه الكلمة السرية"><rect x="-3" y="-3" width="${n + 6}" height="${n + 6}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+const secret = x => `<div class="secret">${qr(x.q[4] + (banned(x) ? '\nممنوع: ' + banned(x) : ''))}<div><p>يوجّه ${O(x).k === 2 ? 'الرسّام' : 'لاعب واحد'} كاميرا هاتفه إلى الرمز، فتظهر له الكلمة وحده.</p><button class="btn" ${act('peek')}>بلا هاتف؟ أظهر الكلمة هنا</button></div></div>`;
+const top = back => `<div class="bar"><div class="who">${boat(S.teams[S.cells[S.cur].by ?? S.turn].boat)}<span>دور ${esc(S.teams[S.cells[S.cur].by ?? S.turn].name)}</span></div><div class="brand">${back ? `<button class="btn" ${act('back')}>ارجعوا إلى اللوحة</button>` : ''}${brand()}</div></div>`;
+const tag = x => `<div class="tagc"><b>${x.l}</b><span>${esc(CATS[x.c][0])}</span>${x.x2 ? '<em>مضاعف</em>' : ''}</div>`;
+const sun = () => `<div class="sun">${Array.from({ length: 12 }, (_, i) => `<div class="ray" style="transform:rotate(${i * 30 + 15}deg)"><img src="img/ui/ray.webp" alt=""></div>`).join('')}<img class="disc" src="img/ui/sun.webp" alt=""><output role="timer" aria-label="الثواني الباقية">${S.left}</output></div>`;
+function lifeBtn(i, k) {
+  const have = S.teams[i].life[k], on = k === 'x2' && S.armed && S.turn === i && S.screen === 'board';
+  return `<button class="life ${have || on ? '' : 'off'} ${have && S.screen === 'board' && (S.turn !== i || k !== 'x2') ? 'idle' : ''}" ${act('life', i + k)} ${k === 'x2' ? `aria-pressed="${on}"` : ''} ${have || on ? '' : 'disabled'}>${boat(LIFE[k][0])}${LIFE[k][1]}</button>`;
+}
+function tiles() {
+  const f = plain(S.find.trim()), list = CATS.map((c, i) => i).filter(i => f ? plain(CATS[i][0]).includes(f) || plain(GROUPS[CATS[i][1]]).includes(f) : CATS[i][1] === S.group);
+  if (!list.length) return `<div class="none">لا توجد فئة بهذا الاسم. جرّبوا كلمة أقصر.</div>`;
+  return list.map(i => { const p = S.picks.find(x => x.c === i), ok = isOpen(i); return `<button class="tile ${ok ? '' : 'soon'}" ${act('cat', i)} ${p ? `style="${col(p.t)}"` : ''} aria-pressed="${!!p}">${icon(i)}<b>${esc(CATS[i][0])}</b>${ok ? '' : '<span class="tag">قريبًا</span>'}</button>`; }).join('');
+}
+function tray() {
+  const side = t => { const l = S.picks.filter(p => p.t === t); return `<div class="side ${t ? 'b' : ''}" style="${col(t)}">${boat(S.teams[t].boat)}${[0, 1, 2].map(k => l[k] ? `<button class="slot full" ${act('cat', l[k].c)} aria-label="احذفوا ${esc(CATS[l[k].c][0])}">${icon(l[k].c)}</button>` : '<span class="slot"></span>').join('')}</div>`; };
+  const n = 6 - S.picks.length;
+  return `${side(0)}<div class="row"><button class="btn" ${act('dice')}><img class="pic" src="img/ui/dice.webp" alt="">اختر لنا</button>${n ? `<div class="btn wait" role="status">${['', 'بقيت فئة واحدة', 'بقيت فئتان', 'بقيت ثلاث فئات', 'بقيت أربع فئات', 'بقيت خمس فئات', 'اختاروا ست فئات'][n]}</div>` : `<button class="btn y" ${act('go')}>ابدؤوا اللعب</button>`}</div>${side(1)}`;
+}
+
+/* ---------- drawing ---------- */
+function show() {
+  clock(false); hush(); toastEl.classList.remove('show');
+  app.innerHTML = view[S.screen](); fillPics();
+  if (S.screen === 'q') paintClock();
+  fitAll(); save();
+}
+function paintPick() {
+  const t = app.querySelector('.tiles'), y = t.scrollTop; t.innerHTML = tiles(); t.scrollTop = y;
+  app.querySelector('.tray').innerHTML = tray();
+  app.querySelectorAll('.chip').forEach((c, i) => c.setAttribute('aria-pressed', !S.find && S.group === i));
+  save();
+}
+function fitAll() {
+  const tall = innerWidth <= innerHeight, u = tall ? Math.min(innerWidth / 390, innerHeight / 740) : Math.min(innerWidth / 1440, innerHeight / 810);
+  app.querySelectorAll('.fit').forEach(el => {
+    const s = el.firstElementChild; let lo = 12, hi = (tall ? el.dataset.tall : el.dataset.max) * u;
+    const ok = px => { el.style.fontSize = px + 'px'; return s.offsetHeight <= el.clientHeight && s.scrollWidth <= el.clientWidth + 1; };
+    if (ok(hi)) return;
+    for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; ok(m) ? lo = m : hi = m; }
+    ok(lo);
+  });
+}
+addEventListener('resize', fitAll);
+document.fonts?.ready.then(fitAll);
+
+/* ---------- rules of play ---------- */
+const HASCLIP = new Set(CATS.flatMap((c, i) => c[5] ? [i] : [])); // in a trial, the dice picks clip categories only
+const side = () => { const a = S.picks.filter(p => p.t === 0).length, b = S.picks.length - a; return a <= b && a < 3 ? 0 : 1; };
+function begin() {
+  const x = S.cells[S.cur], img = app.querySelector('.shot'), at = S.cur, n = x.q[0];
+  if (O(x).k) return;
+  if (O(x).v) return void loadYT().catch(() => {}); // the teams start the clip when their eyes are closed
+  const run = () => { if (S.screen === 'q' && S.cur === at && S.cells[at].q[0] === n && !ticking && S.left === secs()) clock(true); };
+  if (O(x).s) return S.sound ? hear(run) : undefined; // the time starts when the clip ends
+  if (!img || (img.src && img.complete)) return run();
+  img.addEventListener('load', run); img.addEventListener('error', run); setTimeout(run, 5000);
+}
+function award(w) {
+  const x = S.cells[S.cur];
+  if (x.win !== null && x.win >= 0) S.teams[x.win].score -= x.pts;
+  x.pts = w < 0 ? 0 : x.l * (x.x2 && x.by === w ? 2 : 1);
+  if (w >= 0) S.teams[w].score += x.pts;
+  x.win = w;
+  w < 0 ? sfx.none() : sfx.good();
+  if (!S.edit) S.turn = 1 - x.by;
+  const over = S.cells.every(c => c.win !== null);
+  const wasEdit = S.edit;
+  Object.assign(S, { edit: false, cur: -1, two: false, left: 60, screen: over && !wasEdit ? 'win' : 'board' });
+  show();
+  if (S.screen === 'win') setTimeout(sfx.win, 300);
+}
+async function swap(free) {
+  const x = S.cells[S.cur], mates = S.cells.map(c => c.q[0]);
+  const [q] = await deal(x.c, x.l, 1, mates);
+  if (!q) return toast('لا يوجد سؤال بديل في هذه الفئة');
+  if (!free) S.teams[S.turn].life.swap = 0;
+  x.q = q; markUsed(q[0]); Object.assign(S, { left: secs(x), two: false }); show(); begin(); sfx.open();
+}
+
+const go = {
+  toPick() { S.screen = 'pick'; show(); },
+  boat(v) { S.teams[+v[0]].boat = v.slice(1); show(); },
+  group(v) { S.group = +v; S.find = ''; app.querySelector('#find').value = ''; app.querySelector('.tiles').scrollTop = 0; paintPick(); },
+  cat(v) {
+    const c = +v, at = S.picks.findIndex(p => p.c === c);
+    if (!isOpen(c)) return toast('هذه الفئة تنتظر مقاطعها، وستُفتح قريبًا');
+    if (at >= 0) S.picks.splice(at, 1); else if (S.picks.length < 6) { S.picks.push({ c, t: side() }); loadGroup(CATS[c][1]).catch(() => {}); if (CATS[c][4]) loadPack(CATS[c][4]).catch(() => {}); new Image().src = `img/c/${c}.webp`; } else return toast('اخترتم ست فئات. احذفوا واحدة لتبدلوها.');
+    sfx.tap(); paintPick();
+  },
+  dice() {
+    if (S.picks.length === 6) S.picks = [];
+    while (S.picks.length < 6) { const c = Math.floor(Math.random() * CATS.length); if (isOpen(c) && (!TRY || HASCLIP.has(c)) && !S.picks.some(p => p.c === c)) S.picks.push({ c, t: side() }); }
+    S.picks.forEach(p => { loadGroup(CATS[p.c][1]).catch(() => {}); if (CATS[p.c][4]) loadPack(CATS[p.c][4]).catch(() => {}); }); sfx.open(); paintPick();
+  },
+  go() { S.picks.sort((a, b) => a.t - b.t); startBoard(); },
+  open(v) {
+    const x = S.cells[+v]; x.by = S.turn; x.x2 = S.armed;
+    if (S.armed) S.teams[S.turn].life.x2 = 0;
+    markUsed(x.q[0]); Object.assign(S, { cur: +v, armed: false, two: false, left: secs(x), edit: false, screen: 'q' });
+    show(); sfx.open(); begin();
+  },
+  review(v) { Object.assign(S, { cur: +v, edit: true, screen: 'a' }); show(); },
+  back() { Object.assign(S, { edit: false, cur: -1, screen: 'board' }); show(); },
+  time() { if (!S.left) S.left = secs(); clock(!ticking); save(); },
+  other() { swap(true).catch(() => toast('لم يصل السؤال البديل. تأكدوا من الإنترنت.')); },
+  hear() { clip ? hush() : (O(S.cells[S.cur]).v ? watch : hear)(() => { if (S.screen === 'q' && !ticking && S.left === secs()) clock(true); }); },
+  answer() { S.screen = 'a'; show(); },
+  award(v) { award(+v); },
+  life(v) {
+    const i = +v[0], k = v.slice(1);
+    if (S.screen === 'board') {
+      if (k !== 'x2') return toast(k === 'two' ? 'جوابان: تُستعمل بعد فتح السؤال' : 'بدّل السؤال: تُستعمل بعد فتح السؤال');
+      if (i !== S.turn) return toast(`الدور الآن مع ${S.teams[S.turn].name}`);
+      S.armed = !S.armed; sfx.tap(); show(); if (S.armed) toast('اختاروا السؤال الذي ستتضاعف نقاطه'); return;
+    }
+    if (k === 'two') { S.teams[i].life.two = 0; S.two = true; const run = !!ticking; show(); clock(run); sfx.tap(); }
+    if (k === 'swap') swap().catch(() => toast('لم يصل السؤال البديل. تأكدوا من الإنترنت.'));
+  },
+  again() { const t = S.teams, s = S.sound; S = fresh(t); S.sound = s; S.screen = 'pick'; show(); },
+  teams() { const t = S.teams, s = S.sound; S = fresh(t); S.sound = s; show(); },
+  end() { dlg.close(); S.screen = 'win'; show(); sfx.win(); },
+
+  /* dialogs */
+  close() { dlg.close(); },
+  menu() {
+    const play = S.cells.length && ['board', 'q', 'a'].includes(S.screen), full = document.fullscreenEnabled;
+    box(`<h2>القائمة</h2><button class="btn y" ${act('close')}>أكملوا اللعب</button>
+      <button class="btn" ${act('sound')}>${S.sound ? 'أطفئوا الأصوات' : 'شغّلوا الأصوات'}</button>
+      ${full ? `<button class="btn" ${act('full')}>${document.fullscreenElement ? 'الخروج من ملء الشاشة' : 'ملء الشاشة'}</button>` : ''}
+      <button class="btn" ${act('rules')}>كيف نلعب؟</button>
+      ${play ? `<button class="btn" ${act('end')}>أنهوا الجولة وأعلنوا الفائز</button><button class="btn" ${act('askNew')}>لعبة جديدة</button>` : S.screen === 'pick' ? `<button class="btn" ${act('teams')}>غيّروا الفرق</button>` : ''}`);
+  },
+  askNew() { box(`<h2>نبدأ لعبة جديدة؟</h2><p>ستُحذف نقاط هذه الجولة.</p><button class="btn y" ${act('again')}>ابدؤوا لعبة جديدة</button><button class="btn" ${act('close')}>أكملوا هذه الجولة</button>`); },
+  sound() { S.sound = !S.sound; save(); go.menu(); },
+  full() { const d = document; (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen()).then(() => dlg.close()).catch(() => toast('هذا المتصفح لا يسمح بملء الشاشة')); },
+  rules() {
+    box(`<h2>كيف نلعب؟</h2><ul><li>انقسموا فريقين، واختاروا لكل فريق ثلاث فئات.</li><li>يختار الفريق صاحب الدور سؤالًا من أي فئة: 200 سهل، و400 متوسط، و600 صعب.</li><li>لكل سؤال وقته: دقيقة لمعظم الأسئلة، وأقل للسريعة، وأكثر للألغاز الصعبة. وفي التمثيل والرسم يقل الوقت كلما زادت النقاط. ثم أظهروا الإجابة، واختاروا من أجاب.</li><li>في التمثيل والرسم يمسح لاعب واحد رمز QR بهاتفه ليرى الكلمة.</li><li>في أسئلة الصوت يعمل المقطع عند فتح السؤال، ويبدأ الوقت بعد أن ينتهي. ويمكنكم إعادته.</li>${TRY ? '<li>في مقاطع يوتيوب يغمض الفريقان عيونهم حتى الجرس، لأن عنوان المقطع يظهر في بدايته.</li>' : ''}<li>إذا أخطأ الفريق، يمكن للفريق الآخر أن يجيب ويأخذ النقاط.</li><li>ينتقل الدور بعد كل سؤال. ومن جمع نقاطًا أكثر يفوز.</li></ul>
+      <ul><li>ضاعف النقاط: اضغطوها قبل اختيار السؤال.</li><li>جوابان: يحق للفريق أن يجيب مرتين.</li><li>بدّل السؤال: سؤال آخر من الفئة والدرجة نفسها.</li></ul>
+      <p>السطر الذي تحت صورة الإجابة يقول ما فيها، فقد تكون لمكان أو شيء مرتبط بالجواب.</p><p>كل وسيلة تُستعمل مرة واحدة. ولتصحيح خطأ، اضغطوا السؤال المنتهي أو نقاط الفريق.</p><button class="btn y" ${act('close')}>فهمنا</button><button class="btn" ${act('credits')}>مصادر الصور والأصوات</button>`);
+  },
+  credits() {
+    toast('نجلب القائمة…'); fetch('data/credits.json').then(r => r.json()).then(l => box(`<h2>مصادر الصور والأصوات</h2><p>صور الأسئلة والإجابات من ويكيميديا كومنز برخص حرة، مصغّرة، وقُصّت صور فئة الصورة المقرّبة. المقاطع الصوتية تسجيلات حقيقية من ويكيميديا كومنز وFreesound برخص حرة، وقد قُصّت وضُبط علوّها.${TRY ? ' مقاطع الفيديو تعمل بمشغّل يوتيوب الرسمي، وحقوقها لأصحابها.' : ''} أعلام الدول من مجموعة flag-icons برخصة MIT. أرقام مسيرة اللاعبين من ويكيبيديا، وهي للدوري المحلي. ولا تعبّر الخرائط عن موقف من أي حدود.</p><ul class="cred" dir="ltr">${l.map(c => `<li><a href="${esc(c[3])}" target="_blank" rel="noopener">${esc(c[0])}</a><br>${esc(c[1])}، ${esc(c[2])}</li>`).join('')}</ul><button class="btn y" ${act('close')}>تم</button>`)).catch(() => toast('لم تصل القائمة. تأكدوا من الإنترنت.'));
+  },
+  team(v) {
+    const i = +v, t = S.teams[i];
+    box(`<h2>${esc(t.name)}</h2><div class="step"><button class="btn" ${act('pts', i + '-100')} aria-label="انقصوا 100">−100</button><b role="status">${t.score}</b><button class="btn" ${act('pts', i + '+100')} aria-label="زيدوا 100"><span dir="ltr">+100</span></button></div>
+      ${S.turn === i ? '' : `<button class="btn" ${act('give', i)}>أعطوهم الدور</button>`}<button class="btn y" ${act('closeTeam')}>تم</button>`);
+  },
+  pts(v) { const i = +v[0]; S.teams[i].score = Math.max(0, S.teams[i].score + +v.slice(1)); save(); go.team(i); },
+  give(v) { S.turn = +v; S.armed = false; dlg.close(); show(); },
+  closeTeam() { dlg.close(); show(); },
+  peek() {
+    const x = S.cells[S.cur], ban = banned(x);
+    box(`<h2>للاعب واحد فقط</h2><p>ليلتفت الباقون، ثم اضغط مطولًا لترى الكلمة.</p><button class="peek" id="peek"><span>اضغط هنا مطولًا</span></button><button class="btn y" ${act('ready')}>جاهز، ابدأ الوقت</button>`);
+    const p = document.getElementById('peek'), hide = () => { p.innerHTML = '<span>اضغط هنا مطولًا</span>'; }, see = () => { p.innerHTML = `<span><strong>${esc(x.q[4])}</strong>${ban ? `<small>ممنوع: ${esc(ban)}</small>` : ''}</span>`; };
+    p.addEventListener('pointerdown', e => { p.setPointerCapture(e.pointerId); see(); }); ['pointerup', 'pointercancel'].forEach(n => p.addEventListener(n, hide));
+    p.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); see(); } }); p.addEventListener('keyup', hide); p.addEventListener('blur', hide); p.addEventListener('contextmenu', e => e.preventDefault());
+  },
+  ready() { dlg.close(); if (!ticking) clock(true); }
+};
+function box(html) { dlg.innerHTML = `<div class="box">${html}</div>`; if (!dlg.open) dlg.showModal(); }
+
+/* ---------- input ---------- */
+addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (e.target === dlg) return dlg.close();
+  if (!b || b.disabled) return;
+  if (dlg.open && dlg.contains(b) && ['again', 'teams'].includes(b.dataset.act)) dlg.close();
+  go[b.dataset.act](b.dataset.v);
+});
+dlg.addEventListener('close', () => { if (S.screen === 'board' && dlg.querySelector('.step')) show(); });
+app.addEventListener('input', e => {
+  if (e.target.id === 'find') { S.find = e.target.value; paintPick(); }
+  if (e.target.id.startsWith('name')) { const i = +e.target.id.slice(4); S.teams[i].name = e.target.value.trim() || (i ? 'الفريق الثاني' : 'الفريق الأول'); save(); }
+});
+
+/* ---------- begin, or carry on with the saved game ---------- */
+function boot(kept) {
+  const old = kept?.S || store.get(KEY);
+  if (old && old.v === 2 && view[old.screen] && (old.screen === 'start' || old.screen === 'pick' || old.cells?.length === 36)) S = Object.assign(fresh(), old);
+  show();
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ S }));
+hot?.ready ? hot.ready(boot) : boot(hot?.data);
