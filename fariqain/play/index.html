@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>فريقين: هاتف المقدّم</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#0B3A55}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:14px;background:#1FC3CC url(../img/ui/sea_phone.jpg) center/cover;color:var(--ink);font:700 20px/1.45 'Baloo Bhaijaan 2',Tahoma,sans-serif;text-align:center}
+main{width:min(100%,900px);background:#fff;border-radius:30px;box-shadow:0 9px 0 #9FCFD6;padding:22px 14px 24px;display:grid;gap:16px;justify-items:center}
+h1{margin:0;font-weight:800;font-size:28px;line-height:1.25;text-wrap:balance}
+p{margin:0;max-width:26em;color:#2C6377;text-wrap:balance}
+button{font:inherit;font-weight:800;font-size:24px;border:0;border-radius:34px;min-height:66px;padding:8px 40px 2px;background:#D23A3E;color:#fff;box-shadow:0 7px 0 #96222A;cursor:pointer}
+button:focus-visible{outline:4px solid #FFC533;outline-offset:3px}
+#tv{display:none;width:100%;aspect-ratio:16/9;min-height:200px;max-height:66dvh;border-radius:18px;overflow:hidden;background:var(--ink)}
+#tv iframe{width:100%;height:100%;border:0;display:block}
+.run #tv{display:block}.run p{display:none}
+.run h1{width:100%;border-radius:18px;padding:14px 10px 8px;color:#fff;background:#B3261E}.run.show h1{background:#1C7F46}
+@media (orientation:landscape) and (max-height:500px){main{padding:10px;gap:8px}h1{font-size:20px}.run h1{padding:6px}button{min-height:44px;font-size:18px}#tv{max-height:56dvh;width:auto;height:56dvh}}
+</style>
+</head>
+<body>
+<main id="m"><h1 id="h" role="status">نفتح المقطع…</h1><p id="t"></p><div id="tv"></div><button id="b" hidden>شغّل المقطع</button></main>
+<script>
+{
+  // the address carries the clip: #video~start second~1 when the teams must also see it
+  const EYES = 6, CLIP = 15, $ = i => document.getElementById(i), m = $('m'), h = $('h'), t = $('t'), b = $('b');
+  let player, poll, hint, clip;
+  const read = () => { const p = decodeURIComponent(location.hash.slice(1)).split('~'); return /^[\w-]{11}$/.test(p[0]) ? { id: p[0], at: +p[1] || 0, see: p[2] === '1' } : null; };
+  const stop = () => { clearInterval(poll); clearTimeout(hint); poll = 0; try { player?.destroy(); } catch { /* gone already */ } player = null; $('tv').innerHTML = ''; m.className = ''; };
+  const idle = () => {
+    stop(); clip = read(); b.hidden = !clip; b.textContent = 'شغّل المقطع';
+    h.textContent = clip ? 'المقطع عندك وحدك' : 'امسح رمز المقطع من شاشة اللعبة';
+    t.textContent = !clip ? '' : clip.see ? 'أبقِ الشاشة نحوك في البداية، لأن العنوان يكشف الجواب. سنخبرك متى تريهم الهاتف.' : 'ارفع الصوت، وأبقِ الشاشة نحوك حتى النهاية، لأن الصورة والعنوان يكشفان الجواب.';
+  };
+  const end = () => { stop(); h.textContent = 'انتهى المقطع'; t.textContent = 'ابدؤوا الوقت من شاشة اللعبة، واسألهم عن الجواب.'; b.textContent = 'أعد المقطع'; };
+  const fail = () => { stop(); h.textContent = 'هذا المقطع لا يعمل الآن'; t.textContent = 'اضغطوا في شاشة اللعبة: شغّلوه هنا، فيظهر لكم زر سؤال آخر.'; b.textContent = 'حاول مرة أخرى'; };
+  let api;
+  const load = () => api ||= new Promise((ok, no) => { window.onYouTubeIframeAPIReady = ok; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = no; document.head.append(s); setTimeout(no, 15000); }).catch(() => { api = null; throw new Error('no player'); });
+  const play = async () => {
+    stop(); const { id, at, see } = clip, from = see ? Math.max(0, at - EYES) : at, len = see ? EYES + CLIP : CLIP;
+    m.className = 'run'; h.textContent = 'لا ترِهم الشاشة'; b.textContent = 'أوقف المقطع'; $('tv').innerHTML = '<div></div>';
+    try { await load(); } catch { return fail(); }
+    if (m.className !== 'run') return;
+    const me = player = new YT.Player($('tv').firstElementChild, {
+      width: '100%', height: '100%', videoId: id, host: 'https://www.youtube-nocookie.com',
+      playerVars: { autoplay: 1, start: Math.floor(from), controls: 0, playsinline: 1, rel: 0, fs: 0, iv_load_policy: 3 },
+      events: {
+        onReady: e => { e.target.playVideo(); hint = setTimeout(() => { if (!poll) h.textContent = 'اضغط زر التشغيل في الفيديو، ولا ترِهم الشاشة'; }, 2500); },
+        onStateChange: e => {
+          if (player !== me) return;
+          if (e.data === 1 && !poll) { clearTimeout(hint); h.textContent = 'لا ترِهم الشاشة'; poll = setInterval(() => {
+            const s = (me.getCurrentTime?.() || 0) - from;
+            if (see && s >= EYES && !m.classList.contains('show')) { m.classList.add('show'); h.textContent = 'وجّه الهاتف نحوهم الآن'; navigator.vibrate?.(250); }
+            if (s >= len) end();
+          }, 200); }
+          if (e.data === 0) end();
+        },
+        onError: () => player === me && fail()
+      }
+    });
+  };
+  b.addEventListener('click', () => m.classList.contains('run') ? idle() : play());
+  addEventListener('hashchange', idle);
+  idle(); if (clip) load().catch(() => {});
+}
+</script>
+</body>
+</html>

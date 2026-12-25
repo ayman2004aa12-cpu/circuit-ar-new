@@ -1,5 +1,5 @@
 // فريقين: team trivia. One state object (S), one view per screen, one click handler.
-import { GROUPS, CATS } from './categories.js?v=86e9824e';
+import { GROUPS, CATS } from './categories.js?v=1ebd25d7';
 import qrcode from './qrcode.js';
 
 const BOATS = {
@@ -155,10 +155,10 @@ async function watch(done) {
   const [id, at, see] = O(S.cells[S.cur]).v, from = see ? Math.max(0, at - EYES) : at, len = see ? EYES + CLIP : CLIP;
   const panel = app.querySelector('.panel'), b = panel.querySelector('.hear'), say = panel.querySelector('.eyes'), tv = panel.querySelector('.tv');
   let poll, hint, player, open = false;
-  const me = clip = { stop() { clearInterval(poll); clearTimeout(hint); try { player?.destroy(); } catch { /* the player is gone already */ } tv.innerHTML = ''; panel.classList.remove('run'); b.lastElementChild.textContent = 'أعيدوا المقطع'; say.textContent = sayEyes(see); } };
-  const end = () => { if (clip !== me) return; hush(); say.textContent = see ? 'انتهى المقطع. ما الجواب؟' : 'افتحوا عيونكم! ما الجواب؟'; if (!open) sfx.bell(); fitAll(); done?.(); };
+  const me = clip = { stop() { clearInterval(poll); clearTimeout(hint); try { player?.destroy(); } catch { /* the player is gone already */ } tv.innerHTML = ''; panel.classList.remove('run'); say.textContent = ''; } };
+  const end = () => { if (clip !== me) return; hush(); toast(see ? 'انتهى المقطع. ما الجواب؟' : 'افتحوا عيونكم! ما الجواب؟'); if (!open) sfx.bell(); fitAll(); done?.(); };
   const fail = () => { if (clip !== me) return; hush(); say.innerHTML = `<span>هذا المقطع لا يعمل الآن.</span><button class="btn y" ${act('other')}>هاتوا سؤالًا آخر</button>`; say.classList.add('bad'); fitAll(); };
-  b.classList.add('on'); b.lastElementChild.textContent = 'أوقفوا المقطع'; panel.classList.add('run'); tv.innerHTML = '<div></div>';
+  b.classList.add('on'); b.lastElementChild.textContent = 'أوقفوا المقطع'; say.classList.remove('bad'); say.textContent = sayEyes(see); panel.classList.add('run'); tv.innerHTML = '<div></div>';
   try { await loadYT(); } catch { return fail(); }
   if (clip !== me) return;
   const tick = () => {
@@ -240,8 +240,8 @@ const view = {
     return `<main class="play" style="${col(S.turn)}">${top()}
       <section class="panel ${side ? 'withpic' : ''}"><img class="isle pic" src="img/c/${x.c}.webp" alt="">${sun()}${tag(x)}
       ${o.y ? career(o.y) : o.p ? `<img class="shot ${/^fl/.test(o.p) ? 'flag' : 'photo'}" ${src(o.p)} alt="صورة السؤال">` : ''}
-      <h1 class="ask fit" data-max="${side ? 44 : o.k || o.s || o.v ? 56 : 76}" data-tall="${side ? 24 : o.k ? 28 : o.s || o.v ? 34 : 40}"><span>${text}</span></h1>
-      ${o.k ? secret(x) : ''}${o.v ? `<p class="eyes" role="status">${sayEyes(o.v[2])}</p><div class="tv"></div>` : ''}${o.s ? hearBtn() : o.v ? hearBtn('شغّلوا المقطع') : ''}
+      <h1 class="ask fit" data-max="${side ? 44 : o.v ? 46 : o.k || o.s ? 56 : 76}" data-tall="${side ? 24 : o.k ? 28 : o.v ? 30 : o.s ? 36 : 40}"><span>${text}</span></h1>
+      ${o.k ? secret(x) : ''}${o.v ? clipBox(o.v) + hearBtn('شغّلوا المقطع') : ''}${o.s ? hearBtn() : ''}
       ${S.two ? '<p class="note">لهم جوابان على هذا السؤال</p>' : ''}</section>
       <div class="foot"><div class="set">${lifeBtn(S.turn, 'two')}${lifeBtn(S.turn, 'swap')}</div>
       <div class="go"><button class="btn" ${act('time')}>ابدأ الوقت</button><button class="btn y" ${act('answer')}>أظهر الإجابة</button></div></div></main>`;
@@ -271,13 +271,15 @@ const career = y => `<div class="career" style="--n:${y.length + 1}"><div class=
 const taboo = x => CATS[x.c][0] === 'الكلمة الممنوعة';
 const banned = x => taboo(x) ? x.q[3].split(':').slice(1).join(':').trim() : '';
 qrcode.stringToBytes = t => [...new TextEncoder().encode(t)];
-function qr(t) {
+function qr(t, label = 'رمز QR فيه الكلمة السرية') {
   const c = qrcode(0, 'M'); c.addData(t); c.make();
   const n = c.getModuleCount(); let d = '';
   for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (c.isDark(r, k)) d += `M${k} ${r}h1v1h-1z`;
-  return `<svg class="qr" viewBox="-3 -3 ${n + 6} ${n + 6}" shape-rendering="crispEdges" role="img" aria-label="رمز QR فيه الكلمة السرية"><rect x="-3" y="-3" width="${n + 6}" height="${n + 6}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  return `<svg class="qr" viewBox="-3 -3 ${n + 6} ${n + 6}" shape-rendering="crispEdges" role="img" aria-label="${label}"><rect x="-3" y="-3" width="${n + 6}" height="${n + 6}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
 }
 const secret = x => `<div class="secret">${qr(x.q[4] + (banned(x) ? '\nممنوع: ' + banned(x) : ''))}<div><p>يوجّه ${O(x).k === 2 ? 'الرسّام' : 'لاعب واحد'} كاميرا هاتفه إلى الرمز، فتظهر له الكلمة وحده.</p><button class="btn" ${act('peek')}>بلا هاتف؟ أظهر الكلمة هنا</button></div></div>`;
+// a clip plays on the host's phone, so its title never reaches the game's screen; with one device only, it can play here
+const clipBox = v => `<div class="secret clipq">${qr(new URL('play/#' + v.join('~'), document.baseURI).href, 'رمز QR يفتح المقطع')}<div><p>يمسح المقدّم الرمز، فيعمل المقطع على هاتفه وحده. وحين ينتهي اضغطوا ابدأ الوقت.</p><button class="btn" ${act('here')}>بلا هاتف ثانٍ؟ شغّلوه هنا</button></div></div><p class="eyes" role="status"></p><div class="tv"></div>`;
 const top = back => `<div class="bar"><div class="who">${boat(S.teams[S.cells[S.cur].by ?? S.turn].boat)}<span>دور ${esc(S.teams[S.cells[S.cur].by ?? S.turn].name)}</span></div><div class="brand">${back ? `<button class="btn" ${act('back')}>ارجعوا إلى اللوحة</button>` : ''}${brand()}</div></div>`;
 const tag = x => `<div class="tagc"><b>${x.l}</b><span>${esc(CATS[x.c][0])}</span>${x.x2 ? '<em>مضاعف</em>' : ''}</div>`;
 const sun = () => `<div class="sun">${Array.from({ length: 12 }, (_, i) => `<div class="ray" style="transform:rotate(${i * 30 + 15}deg)"><img src="img/ui/ray.webp" alt=""></div>`).join('')}<img class="disc" src="img/ui/sun.webp" alt=""><output role="timer" aria-label="الثواني الباقية">${S.left}</output></div>`;
@@ -328,7 +330,7 @@ const side = () => { const a = S.picks.filter(p => p.t === 0).length, b = S.pick
 function begin() {
   const x = S.cells[S.cur], img = app.querySelector('.shot'), at = S.cur, n = x.q[0];
   if (O(x).k) return;
-  if (O(x).v) return void loadYT().catch(() => {}); // the teams start the clip when their eyes are closed
+  if (O(x).v) return; // the clip plays on the host's phone, and the teams start the clock after it
   const run = () => { if (S.screen === 'q' && S.cur === at && S.cells[at].q[0] === n && !ticking && S.left === secs()) clock(true); };
   if (O(x).s) return S.sound ? hear(run) : undefined; // the time starts when the clip ends
   if (!img || (img.src && img.complete)) return run();
@@ -381,6 +383,8 @@ const go = {
   review(v) { Object.assign(S, { cur: +v, edit: true, screen: 'a' }); show(); },
   back() { Object.assign(S, { edit: false, cur: -1, screen: 'board' }); show(); },
   time() { if (!S.left) S.left = secs(); clock(!ticking); save(); },
+  here() { box(`<h2>غمّضوا عيونكم أولًا</h2><p>يعرض يوتيوب عنوان المقطع في بدايته، وقد يكشف الجواب. افتحوا عيونكم عند الجرس.</p><button class="btn y" ${act('hereGo')}>شغّلوا المقطع</button><button class="btn" ${act('close')}>ارجعوا</button>`); },
+  hereGo() { dlg.close(); go.hear(); },
   other() { swap(true).catch(() => toast('لم يصل السؤال البديل. تأكدوا من الإنترنت.')); },
   hear() { clip ? hush() : (O(S.cells[S.cur]).v ? watch : hear)(() => { if (S.screen === 'q' && !ticking && S.left === secs()) clock(true); }); },
   answer() { S.screen = 'a'; show(); },
@@ -413,7 +417,7 @@ const go = {
   sound() { S.sound = !S.sound; save(); go.menu(); },
   full() { const d = document; (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen()).then(() => dlg.close()).catch(() => toast('هذا المتصفح لا يسمح بملء الشاشة')); },
   rules() {
-    box(`<h2>كيف نلعب؟</h2><ul><li>انقسموا فريقين، واختاروا لكل فريق ثلاث فئات.</li><li>يختار الفريق صاحب الدور سؤالًا من أي فئة: 200 سهل، و400 متوسط، و600 صعب.</li><li>لكل سؤال وقته: دقيقة لمعظم الأسئلة، وأقل للسريعة، وأكثر للألغاز الصعبة. وفي التمثيل والرسم يقل الوقت كلما زادت النقاط. ثم أظهروا الإجابة، واختاروا من أجاب.</li><li>في التمثيل والرسم يمسح لاعب واحد رمز QR بهاتفه ليرى الكلمة.</li><li>في أسئلة الصوت يعمل المقطع عند فتح السؤال، ويبدأ الوقت بعد أن ينتهي. ويمكنكم إعادته.</li>${TRY ? '<li>في مقاطع يوتيوب يغمض الفريقان عيونهم حتى الجرس، لأن عنوان المقطع يظهر في بدايته.</li>' : ''}<li>إذا أخطأ الفريق، يمكن للفريق الآخر أن يجيب ويأخذ النقاط.</li><li>ينتقل الدور بعد كل سؤال. ومن جمع نقاطًا أكثر يفوز.</li></ul>
+    box(`<h2>كيف نلعب؟</h2><ul><li>انقسموا فريقين، واختاروا لكل فريق ثلاث فئات.</li><li>يختار الفريق صاحب الدور سؤالًا من أي فئة: 200 سهل، و400 متوسط، و600 صعب.</li><li>لكل سؤال وقته: دقيقة لمعظم الأسئلة، وأقل للسريعة، وأكثر للألغاز الصعبة. وفي التمثيل والرسم يقل الوقت كلما زادت النقاط. ثم أظهروا الإجابة، واختاروا من أجاب.</li><li>في التمثيل والرسم يمسح لاعب واحد رمز QR بهاتفه ليرى الكلمة.</li><li>في أسئلة الصوت يعمل المقطع عند فتح السؤال، ويبدأ الوقت بعد أن ينتهي. ويمكنكم إعادته.</li>${TRY ? '<li>في أسئلة المقاطع يمسح المقدّم رمز QR بهاتفه، فيعمل المقطع عنده ولا يظهر عنوانه للفريقين.</li>' : ''}<li>إذا أخطأ الفريق، يمكن للفريق الآخر أن يجيب ويأخذ النقاط.</li><li>ينتقل الدور بعد كل سؤال. ومن جمع نقاطًا أكثر يفوز.</li></ul>
       <ul><li>ضاعف النقاط: اضغطوها قبل اختيار السؤال.</li><li>جوابان: يحق للفريق أن يجيب مرتين.</li><li>بدّل السؤال: سؤال آخر من الفئة والدرجة نفسها.</li></ul>
       <p>السطر الذي تحت صورة الإجابة يقول ما فيها، فقد تكون لمكان أو شيء مرتبط بالجواب.</p><p>كل وسيلة تُستعمل مرة واحدة. ولتصحيح خطأ، اضغطوا السؤال المنتهي أو نقاط الفريق.</p><button class="btn y" ${act('close')}>فهمنا</button><button class="btn" ${act('credits')}>مصادر الصور والأصوات</button>`);
   },
