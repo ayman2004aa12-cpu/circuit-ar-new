@@ -1,17 +1,17 @@
 // فريقين: team trivia. One state object (S), one view per screen, one click handler.
-import { GROUPS, CATS } from './categories.js';
+import { GROUPS, CATS } from './categories.js?v=86e9824e';
 import qrcode from './qrcode.js';
 
 const BOATS = {
   red: ['الأحمر', '#D23A3E', '#96222A'], purple: ['البنفسجي', '#6B2FA0', '#431A6B'], green: ['الأخضر', '#1C7F46', '#0E5229'],
   orange: ['البرتقالي', '#C4560C', '#863705'], blue: ['الأزرق', '#2350B8', '#143277'], pink: ['الوردي', '#C2246F', '#821347']
 };
-const LEVELS = [200, 400, 600], KEY = 'fariqain-game', USED = 'fariqain-used';
-const LIFE = { x2: ['chest', 'ضاعف النقاط'], two: ['bubbles', 'جوابان'], swap: ['swap', 'بدّل السؤال'] };
 // WEB: the copy on the game's own site: pictures and sounds are plain files there, and YouTube's player may load
 const WEB = 'web' in document.documentElement.dataset;
-// clip categories stay closed (2) until their clips are approved; the address with #clips opens them for a trial
-const TRY = WEB && location.hash === '#clips', isOpen = c => CATS[c][3] === 1 || (TRY && CATS[c][3] === 2);
+// clip categories stay closed (2) until their clips are approved; the page clips/ opens them for a trial
+const TRY = 'trial' in document.documentElement.dataset, ALLCLIPS = 99, isOpen = c => CATS[c][3] === 1 || (TRY && CATS[c][3] === 2);
+const LEVELS = [200, 400, 600], KEY = 'fariqain-game' + (TRY ? '-trial' : ''), USED = 'fariqain-used' + (TRY ? '-trial' : '');
+const LIFE = { x2: ['chest', 'ضاعف النقاط'], two: ['bubbles', 'جوابان'], swap: ['swap', 'بدّل السؤال'] };
 const app = document.getElementById('app'), dlg = document.getElementById('dlg'), toastEl = document.getElementById('toast');
 
 /* ---------- state ---------- */
@@ -217,7 +217,7 @@ const view = {
   },
   pick() {
     return `<main class="pick"><div class="top"><h1>كل فريق يختار ثلاث فئات</h1><input id="find" class="search" type="search" placeholder="ابحثوا عن فئة" aria-label="ابحثوا عن فئة" value="${esc(S.find)}">${brand()}</div>
-      <div class="chips">${GROUPS.map((g, i) => `<button class="chip" ${act('group', i)} aria-pressed="${!S.find && S.group === i}">${esc(g)}</button>`).join('')}</div>
+      <div class="chips">${TRY ? `<button class="chip" ${act('group', ALLCLIPS)} aria-pressed="${!S.find && S.group === ALLCLIPS}">فئات المقاطع</button>` : ''}${GROUPS.map((g, i) => `<button class="chip" ${act('group', i)} aria-pressed="${!S.find && S.group === i}">${esc(g)}</button>`).join('')}</div>
       <div class="tiles">${tiles()}</div><div class="tray">${tray()}</div></main>`;
   },
   board() {
@@ -286,7 +286,7 @@ function lifeBtn(i, k) {
   return `<button class="life ${have || on ? '' : 'off'} ${have && S.screen === 'board' && (S.turn !== i || k !== 'x2') ? 'idle' : ''}" ${act('life', i + k)} ${k === 'x2' ? `aria-pressed="${on}"` : ''} ${have || on ? '' : 'disabled'}>${boat(LIFE[k][0])}${LIFE[k][1]}</button>`;
 }
 function tiles() {
-  const f = plain(S.find.trim()), list = CATS.map((c, i) => i).filter(i => f ? plain(CATS[i][0]).includes(f) || plain(GROUPS[CATS[i][1]]).includes(f) : CATS[i][1] === S.group);
+  const f = plain(S.find.trim()), list = CATS.map((c, i) => i).filter(i => f ? plain(CATS[i][0]).includes(f) || plain(GROUPS[CATS[i][1]]).includes(f) : S.group === ALLCLIPS ? HASCLIP.has(i) : CATS[i][1] === S.group);
   if (!list.length) return `<div class="none">لا توجد فئة بهذا الاسم. جرّبوا كلمة أقصر.</div>`;
   return list.map(i => { const p = S.picks.find(x => x.c === i), ok = isOpen(i); return `<button class="tile ${ok ? '' : 'soon'}" ${act('cat', i)} ${p ? `style="${col(p.t)}"` : ''} aria-pressed="${!!p}">${icon(i)}<b>${esc(CATS[i][0])}</b>${ok ? '' : '<span class="tag">قريبًا</span>'}</button>`; }).join('');
 }
@@ -306,7 +306,7 @@ function show() {
 function paintPick() {
   const t = app.querySelector('.tiles'), y = t.scrollTop; t.innerHTML = tiles(); t.scrollTop = y;
   app.querySelector('.tray').innerHTML = tray();
-  app.querySelectorAll('.chip').forEach((c, i) => c.setAttribute('aria-pressed', !S.find && S.group === i));
+  app.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', !S.find && S.group === +c.dataset.v));
   save();
 }
 function fitAll() {
@@ -456,6 +456,7 @@ app.addEventListener('input', e => {
 function boot(kept) {
   const old = kept?.S || store.get(KEY);
   if (old && old.v === 2 && view[old.screen] && (old.screen === 'start' || old.screen === 'pick' || old.cells?.length === 36)) S = Object.assign(fresh(), old);
+  if (TRY && S.screen !== 'board') S.group = ALLCLIPS;
   show();
 }
 const hot = window.claude?.hot;
