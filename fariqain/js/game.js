@@ -1,5 +1,5 @@
 // فريقين: team trivia. One state object (S), one view per screen, one click handler.
-import { GROUPS, CATS } from './categories.js?v=782a43a5';
+import { GROUPS, CATS } from './categories.js?v=6eb3034c';
 import qrcode from './qrcode.js';
 
 const BOATS = {
@@ -69,6 +69,58 @@ function loadPack(d) {
 }
 const src = pic => file(pic) ? `src="${file(pic)}"` : `data-pic="${pic}"`;
 const need = x => { const o = O(x); return [o.p, o.r, o.s, o.y && 'fl/'].filter(Boolean).map(p => p.split('/')[0]); };
+
+// pictures of the players' own, chosen from this device. Each file's name starts with its number in the picture guide (2001.jpg).
+// They are kept in this browser only and are never sent anywhere. MINE: number -> address, WHO: question -> [number, what it shows]
+const MINE = new Map(), WHO = {}, GUIDE = {};
+let dbase;
+const done = q => new Promise((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+const pics = async mode => (await (dbase ||= (() => { const q = indexedDB.open('fariqain-pics', 1); q.onupgradeneeded = () => q.result.createObjectStore('pics'); return done(q); })().catch(e => { dbase = null; throw e; }))).transaction('pics', mode).objectStore('pics');
+const guide = async () => {
+  if (Object.keys(GUIDE).length) return;
+  const r = await fetch('data/mine.json'); if (!r.ok) throw new Error(r.status);
+  Object.assign(GUIDE, await r.json()); for (const n in GUIDE) GUIDE[n][1].forEach(q => { WHO[q] = [n, GUIDE[n][0]]; });
+};
+async function loadMine() {
+  const s = await pics('readonly'), [keys, blobs] = await Promise.all([done(s.getAllKeys()), done(s.getAll())]);
+  keys.forEach((k, i) => MINE.set(k, URL.createObjectURL(blobs[i]))); if (keys.length) await guide();
+}
+const mine = x => { const w = WHO[x.q[0]]; return w && MINE.has(w[0]) && !O(x).v ? { src: MINE.get(w[0]), name: w[1] } : null; };
+const nPics = n => n === 1 ? 'صورة واحدة' : n === 2 ? 'صورتين' : n % 100 > 2 && n % 100 < 11 ? n + ' صور' : n + ' صورة';
+const TYPE = { png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif' };
+// the pictures inside a zip file: [name, file]
+async function unzip(f) {
+  const b = new Uint8Array(await f.arrayBuffer()), d = new DataView(b.buffer), out = [];
+  let e = b.length - 22; while (e >= 0 && d.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) return out;
+  for (let n = d.getUint16(e + 10, true), p = d.getUint32(e + 16, true); n-- && d.getUint32(p, true) === 0x02014b50;) {
+    const how = d.getUint16(p + 10, true), size = d.getUint32(p + 20, true), len = d.getUint16(p + 28, true), at = d.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(b.subarray(p + 46, p + 46 + len)), ext = name.match(/\.(jpe?g|png|webp|gif|avif)$/i)?.[1].toLowerCase();
+    p += 46 + len + d.getUint16(p + 30, true) + d.getUint16(p + 32, true); if (!ext) continue;
+    const from = at + 30 + d.getUint16(at + 26, true) + d.getUint16(at + 28, true), raw = new Blob([b.subarray(from, from + size)]), type = TYPE[ext] || 'image/jpeg';
+    out.push([name, new Blob([how ? await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob() : raw], { type })]);
+  }
+  return out;
+}
+// opens the picture, so a broken file never enters the game, and makes a very large one smaller
+async function fit(f) {
+  const i = await createImageBitmap(f), k = Math.min(1, 1200 / Math.max(i.width, i.height)); if (k === 1 && f.size < 6e5) return f;
+  const c = document.createElement('canvas'); c.width = i.width * k; c.height = i.height * k; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(i, 0, 0, c.width, c.height);
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('blob')), 'image/jpeg', .86));
+}
+async function addPics(list, say) {
+  await guide(); const all = []; let ok = 0, other = 0;
+  for (const f of list) { if (/\.zip$/i.test(f.name)) all.push(...await unzip(f)); else all.push([f.name, f]); }
+  for (const [name, f] of all) {
+    const n = name.split(/[\\/]/).pop().match(/^\s*(\d{4})(?!\d)/)?.[1];
+    if (!GUIDE[n]) { other++; continue; }
+    try { const b = await fit(f); await done((await pics('readwrite')).put(b, n)); if (MINE.has(n)) URL.revokeObjectURL(MINE.get(n)); MINE.set(n, URL.createObjectURL(b)); ok++; } catch { other++; }
+    if (!(ok % 20)) say(ok, all.length);
+  }
+  if (ok) navigator.storage?.persist?.().catch(() => {});
+  return [ok, other];
+}
+
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const fillPics = () => app.querySelectorAll('img[data-pic]').forEach(i => loadPack(i.dataset.pic.split('/')[0]).then(() => { i.src = PICS[i.dataset.pic]; }).catch(() => toast('لم تصل الصورة. تأكدوا من الإنترنت.')));
 // row: [number, category, level, question, answer, extras]
@@ -249,7 +301,7 @@ const view = {
   a() {
     const x = S.cells[S.cur], [, , , q, a] = x.q, o = O(x), g = CATS[x.c][1];
     const give = i => { const p = x.l * (x.x2 && x.by === i ? 2 : 1); return `<button class="btn t" style="${col(i)}" ${act('award', i)} ${S.edit ? `aria-pressed="${x.win === i}"` : ''}>${boat(S.teams[i].boat)}<span class="nm">${esc(S.teams[i].name)}</span><span dir="ltr">+${p}</span></button>`; };
-    const fig = o.v ? `<div class="fig tv"><iframe src="https://www.youtube-nocookie.com/embed/${o.v[0]}?start=${o.v[1]}&rel=0&playsinline=1" title="المقطع" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : o.b ? `<div class="fig dots">${o.b.split(' ').map(c => `<i style="background:${c}"></i>`).join('')}</div>`
+    const own = mine(x), fig = own ? `<figure class="fig own"><img class="real" src="${own.src}" alt="">${own.name === String(a) ? '' : `<figcaption>${esc(own.name)}</figcaption>`}</figure>` : o.v ? `<div class="fig tv"><iframe src="https://www.youtube-nocookie.com/embed/${o.v[0]}?start=${o.v[1]}&rel=0&playsinline=1" title="المقطع" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : o.b ? `<div class="fig dots">${o.b.split(' ').map(c => `<i style="background:${c}"></i>`).join('')}</div>`
       : o.r ? `<figure class="fig ${/^fl/.test(o.r) ? 'flag' : ''}"><img class="real" ${src(o.r)} alt="">${o.f ? `<figcaption>${esc(o.f)}</figcaption>` : ''}</figure>` : '';
     return `<main class="play ans" style="${col(x.by ?? S.turn)}">${top(S.edit)}
       <section class="panel ${fig ? 'two' : ''}">${fig || `<img class="isle pic pop" src="img/c/${x.c}.webp" alt="">`}
@@ -410,8 +462,33 @@ const go = {
     box(`<h2>القائمة</h2><button class="btn y" ${act('close')}>أكملوا اللعب</button>
       <button class="btn" ${act('sound')}>${S.sound ? 'أطفئوا الأصوات' : 'شغّلوا الأصوات'}</button>
       ${full ? `<button class="btn" ${act('full')}>${document.fullscreenElement ? 'الخروج من ملء الشاشة' : 'ملء الشاشة'}</button>` : ''}
-      <button class="btn" ${act('rules')}>كيف نلعب؟</button>
+      <button class="btn" ${act('rules')}>كيف نلعب؟</button>${WEB ? `<button class="btn" ${act('mine')}>صور من جهازكم</button>` : ''}
       ${play ? `<button class="btn" ${act('end')}>أنهوا الجولة وأعلنوا الفائز</button><button class="btn" ${act('askNew')}>لعبة جديدة</button>` : S.screen === 'pick' ? `<button class="btn" ${act('teams')}>غيّروا الفرق</button>` : ''}`);
+  },
+  // pictures from this device
+  mine(note = '') {
+    const n = MINE.size, q = [...MINE.keys()].reduce((s, k) => s + (GUIDE[k]?.[1].length || 0), 0), dir = matchMedia('(pointer:fine)').matches && 'webkitdirectory' in document.createElement('input');
+    box(`<h2>صور من جهازكم</h2><p>تظهر صوركم مع الإجابات بدل الصور القريبة منها. تبقى على هذا الجهاز وحده، ولا تُرفع إلى الإنترنت.</p>
+      <p role="status" id="mineN"><b>${note ? note + '<br>' : ''}${n ? `في اللعبة الآن ${nPics(n).replace('صورتين', 'صورتان')}، وتظهر في هذا العدد من الأسئلة: ${q}` : 'لم تختاروا أي صورة بعد.'}</b></p>
+      ${dir ? `<button class="btn y" ${act('pickPics', 'dir')}>اختاروا مجلد الصور</button>` : ''}<button class="btn ${dir ? '' : 'y'}" ${act('pickPics', 'files')}>اختاروا الصور أو ملف zip</button>
+      <p>يبدأ اسم كل صورة برقمها في الدليل، مثل <span dir="ltr">2001.jpg</span></p>
+      ${n ? `<button class="btn" ${act('dropPics')}>احذفوا الصور من اللعبة</button>` : ''}<button class="btn" ${act('close')}>ارجعوا إلى اللعبة</button>`);
+  },
+  pickPics(how) {
+    document.getElementById('picker')?.remove();
+    const i = Object.assign(document.createElement('input'), { type: 'file', id: 'picker', multiple: true, hidden: true });
+    if (how === 'dir') i.webkitdirectory = true; else i.accept = 'image/*,.zip,application/zip';
+    i.addEventListener('change', async () => {
+      if (!i.files.length) return;
+      const say = (k, all) => { const p = document.getElementById('mineN'); if (p) p.textContent = `نضيف الصور: ${k} من ${all}`; }; say(0, i.files.length);
+      try { const [ok, other] = await addPics([...i.files], say); if (S.screen === 'a') show(); go.mine((ok ? `أضفنا ${nPics(ok)}.` : 'لم نضف أي صورة.') + (other ? ` ملفات لم نستعملها: ${other}، لأن اسمها لا يبدأ برقم من الدليل أو لأنها لا تفتح.` : '')); }
+      catch { go.mine('لم نستطع حفظ الصور. تأكدوا من الإنترنت، ومن أن المتصفح ليس في وضع التصفح الخاص.'); }
+      i.remove();
+    });
+    document.body.append(i); i.click();
+  },
+  async dropPics() {
+    try { await done((await pics('readwrite')).clear()); MINE.forEach(u => URL.revokeObjectURL(u)); MINE.clear(); if (S.screen === 'a') show(); go.mine('حذفنا الصور من اللعبة. ملفاتكم الأصلية باقية في مكانها.'); } catch { toast('لم نستطع الحذف. حاولوا مرة ثانية.'); }
   },
   askNew() { box(`<h2>نبدأ لعبة جديدة؟</h2><p>ستُحذف نقاط هذه الجولة.</p><button class="btn y" ${act('again')}>ابدؤوا لعبة جديدة</button><button class="btn" ${act('close')}>أكملوا هذه الجولة</button>`); },
   sound() { S.sound = !S.sound; save(); go.menu(); },
@@ -462,6 +539,7 @@ function boot(kept) {
   if (old && old.v === 2 && view[old.screen] && (old.screen === 'start' || old.screen === 'pick' || old.cells?.length === 36)) S = Object.assign(fresh(), old);
   if (TRY && S.screen !== 'board') S.group = ALLCLIPS;
   show();
+  if (WEB) loadMine().then(() => { if (S.screen === 'a') show(); }).catch(() => { /* no pictures kept on this device, or none can be */ });
 }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ S }));
