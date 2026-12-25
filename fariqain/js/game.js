@@ -1,5 +1,5 @@
 // فريقين: team trivia. One state object (S), one view per screen, one click handler.
-import { GROUPS, CATS } from './categories.js?v=7bd5aa23';
+import { GROUPS, CATS } from './categories.js?v=c71e190d';
 import qrcode from './qrcode.js';
 
 const BOATS = {
@@ -10,6 +10,8 @@ const BOATS = {
 const WEB = 'web' in document.documentElement.dataset;
 // clip categories stay closed (2) until their clips are approved; the page clips/ opens them for a trial
 const TRY = 'trial' in document.documentElement.dataset, ALLCLIPS = 99, isOpen = c => CATS[c][3] === 1 || (TRY && CATS[c][3] === 2);
+// LOCK: on the site, the questions and the family's pictures are encrypted. The key comes from the code in the family link (#family=...).
+const LOCK = 'lock' in document.documentElement.dataset, CODE = 'fariqain-family';
 const LEVELS = [200, 400, 600], KEY = 'fariqain-game' + (TRY ? '-trial' : ''), USED = 'fariqain-used' + (TRY ? '-trial' : '');
 const LIFE = { x2: ['chest', 'ضاعف النقاط'], two: ['bubbles', 'جوابان'], swap: ['swap', 'بدّل السؤال'] };
 const app = document.getElementById('app'), dlg = document.getElementById('dlg'), toastEl = document.getElementById('toast');
@@ -55,10 +57,29 @@ function rich(q) {
   return esc(q);
 }
 
+/* ---------- the family lock ---------- */
+let key = null, code = '';
+const get = async p => { const r = await fetch(p); if (!r.ok) throw new Error(r.status); return r; };
+// a sealed file: 12 bytes to start the cipher, then the content (AES-GCM)
+const sealed = async p => { const b = new Uint8Array(await (await get(p + '.bin')).arrayBuffer()); return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, key, b.subarray(12)); };
+const json = async n => LOCK ? JSON.parse(new TextDecoder().decode(await sealed('data/' + n))) : (await get(`data/${n}.json`)).json();
+async function unlock(text) {
+  const c = text.toLowerCase().replace(/[^a-z0-9]/g, ''), hex = h => Uint8Array.from(h.match(/../g), x => parseInt(x, 16));
+  if (c.length < 8) return false;
+  const l = await (await get('data/lock.json')).json(), raw = await crypto.subtle.importKey('raw', new TextEncoder().encode(c), 'PBKDF2', false, ['deriveKey']);
+  key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: hex(l.salt), iterations: l.rounds }, raw, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  try { await crypto.subtle.decrypt({ name: 'AES-GCM', iv: hex(l.iv) }, key, hex(l.test)); } catch { key = null; return false; }
+  code = c; store.set(CODE, c); return true;
+}
+// the family's pictures: number -> address, opened when a question needs them
+const FAM = new Map();
+const famPic = async n => { if (!FAM.has(n)) FAM.set(n, URL.createObjectURL(new Blob([await sealed('media/fam/' + n)], { type: 'image/webp' }))); return FAM.get(n); };
+const fam = x => { const h = O(x).h; return LOCK && h ? { src: FAM.get(h[0]), n: h[0], name: h[1] } : null; };
+
 /* ---------- questions ---------- */
 const files = {};
 function loadGroup(g) {
-  return files[g] ||= fetch(`data/g${g}.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { delete files[g]; throw e; });
+  return files[g] ||= json(`g${g}`).catch(e => { delete files[g]; throw e; });
 }
 // pictures and sounds come in files of their own: data/p12.json pictures, data/fl.json the flags, data/s12.json sounds; {name: file}
 const packs = {}, PICS = {};
@@ -78,8 +99,7 @@ const done = q => new Promise((ok, no) => { q.onsuccess = () => ok(q.result); q.
 const pics = async mode => (await (dbase ||= (() => { const q = indexedDB.open('fariqain-pics', 1); q.onupgradeneeded = () => q.result.createObjectStore('pics'); return done(q); })().catch(e => { dbase = null; throw e; }))).transaction('pics', mode).objectStore('pics');
 const guide = async () => {
   if (Object.keys(GUIDE).length) return;
-  const r = await fetch('data/mine.json'); if (!r.ok) throw new Error(r.status);
-  Object.assign(GUIDE, await r.json()); for (const n in GUIDE) GUIDE[n][1].forEach(q => { WHO[q] = [n, GUIDE[n][0]]; });
+  Object.assign(GUIDE, await json('mine')); for (const n in GUIDE) GUIDE[n][1].forEach(q => { WHO[q] = [n, GUIDE[n][0]]; });
 };
 async function loadMine() {
   const s = await pics('readonly'), [keys, blobs] = await Promise.all([done(s.getAllKeys()), done(s.getAll())]);
@@ -127,10 +147,13 @@ async function addPics(list, say) {
 }
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const fillPics = () => app.querySelectorAll('img[data-pic]').forEach(i => loadPack(i.dataset.pic.split('/')[0]).then(() => { i.src = PICS[i.dataset.pic]; }).catch(() => toast('لم تصل الصورة. تأكدوا من الإنترنت.')));
+const fillPics = () => { fillFam(); fillPacks(); };
+// if a family picture does not arrive, the question's other picture takes its place
+const fillFam = () => app.querySelectorAll('img[data-fam]').forEach(i => famPic(i.dataset.fam).then(u => { i.src = u; }).catch(() => { delete O(S.cells[S.cur]).h; if (S.screen === 'a') show(); }));
+const fillPacks = () => app.querySelectorAll('img[data-pic]').forEach(i => loadPack(i.dataset.pic.split('/')[0]).then(() => { i.src = PICS[i.dataset.pic]; }).catch(() => toast('لم تصل الصورة. تأكدوا من الإنترنت.')));
 // row: [number, category, level, question, answer, extras]
 async function deal(cat, level, n, skip = []) {
-  const all = (await loadGroup(CATS[cat][1])).filter(r => r[1] === cat && r[2] === level && (TRY || !r[5]?.v));
+  const all = (await loadGroup(CATS[cat][1])).filter(r => r[1] === cat && r[2] === level);
   let free = all.filter(r => !used.has(r[0]) && !skip.includes(r[0]));
   if (free.length < n) { // every question of this level was played: start the level over
     all.forEach(r => used.delete(r[0]));
@@ -146,7 +169,7 @@ async function startBoard() {
     const cells = [];
     for (const p of S.picks) for (const l of LEVELS) (await deal(p.c, l, 2)).forEach(q => cells.push({ c: p.c, l, q, win: null, pts: 0, by: null, x2: false }));
     // pictures that are late still arrive during play
-    if (WEB) cells.forEach(x => [O(x).p, O(x).r].forEach(p => { if (p) new Image().src = file(p); }));
+    if (WEB) cells.forEach(x => { [O(x).p, !fam(x) && O(x).r].forEach(p => { if (p) new Image().src = file(p); }); if (fam(x)) famPic(fam(x).n).catch(() => {}); });
     await Promise.race([Promise.allSettled([...new Set(cells.flatMap(need))].map(loadPack)), wait(9000)]);
     Object.assign(S, { cells, turn: Math.random() < .5 ? 0 : 1, cur: -1, armed: false, screen: 'board' });
     S.teams.forEach(t => Object.assign(t, { score: 0, life: { x2: 1, two: 1, swap: 1 } }));
@@ -196,6 +219,16 @@ async function hear(done) {
   }
 }
 const hearBtn = (t = 'اسمعوا المقطع') => `<button class="hear" ${act('hear')}><svg viewBox="0 0 24 24" aria-hidden="true"><path class="p" d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/><g class="w"><rect x="3" y="9" width="3" height="6" rx="1.5"/><rect x="8" y="5" width="3" height="14" rx="1.5"/><rect x="13" y="8" width="3" height="8" rx="1.5"/><rect x="18" y="4" width="3" height="16" rx="1.5"/></g></svg><span>${t}</span></button>`;
+
+/* ---------- the question's own video ---------- */
+// m: [file, 1 = it has sound]. It plays inside the question, with nothing written over it.
+async function film(done) {
+  hush();
+  const v = app.querySelector('.film'), b = app.querySelector('.hear'), me = clip = { stop() { v.pause(); } };
+  const end = () => { if (clip !== me) return; hush(); b.lastElementChild.textContent = 'أعيدوا المقطع'; done?.(); };
+  b.classList.add('on'); v.muted = !S.sound; v.onended = end; if (v.currentTime) v.currentTime = 0;
+  try { await v.play(); } catch (e) { if (clip !== me) return; hush(); if (e.name !== 'NotAllowedError' && e.name !== 'AbortError') toast('لم يصل المقطع. تأكدوا من الإنترنت ثم اضغطوا الزر.'); }
+}
 
 /* ---------- YouTube clips ---------- */
 // v: [video, start second, 1 = the picture is part of the question]. YouTube shows the title for the first seconds,
@@ -270,11 +303,11 @@ const view = {
       <div class="sails">${Object.keys(BOATS).map(b => `<button class="sail" ${act('boat', i + b)} aria-label="القارب ${BOATS[b][0]}" aria-pressed="${S.teams[i].boat === b}" ${S.teams[1 - i].boat === b ? 'disabled' : ''}>${boat(b)}</button>`).join('')}</div></div></div>`;
     return `<main class="start"><div class="head"><img class="pic" src="img/ui/start.webp" alt=""><h1 class="logo big">فريقين</h1></div>
       <div class="teams">${card(0)}${card(1)}</div>
-      <div class="row"><button class="btn y" ${act('toPick')}>اختاروا الفئات</button><button class="btn" ${act('rules')}>كيف نلعب؟</button>${WEB ? `<button class="btn" ${act('mine')}>صور من جهازكم</button>` : ''}</div></main>`;
+      <div class="row"><button class="btn y" ${act('toPick')}>اختاروا الفئات</button><button class="btn" ${act('rules')}>كيف نلعب؟</button>${WEB && !LOCK ? `<button class="btn" ${act('mine')}>صور من جهازكم</button>` : ''}</div></main>`;
   },
   pick() {
     return `<main class="pick"><div class="top"><h1>كل فريق يختار ثلاث فئات</h1><input id="find" class="search" type="search" placeholder="ابحثوا عن فئة" aria-label="ابحثوا عن فئة" value="${esc(S.find)}">${brand()}</div>
-      <div class="chips">${TRY ? `<button class="chip" ${act('group', ALLCLIPS)} aria-pressed="${!S.find && S.group === ALLCLIPS}">فئات المقاطع</button>` : ''}${GROUPS.map((g, i) => `<button class="chip" ${act('group', i)} aria-pressed="${!S.find && S.group === i}">${esc(g)}</button>`).join('')}</div>
+      <div class="chips">${WEB ? `<button class="chip" ${act('group', ALLCLIPS)} aria-pressed="${!S.find && S.group === ALLCLIPS}">فئات المقاطع</button>` : ''}${GROUPS.map((g, i) => `<button class="chip" ${act('group', i)} aria-pressed="${!S.find && S.group === i}">${esc(g)}</button>`).join('')}</div>
       <div class="tiles">${tiles()}</div><div class="tray">${tray()}</div></main>`;
   },
   board() {
@@ -292,13 +325,13 @@ const view = {
       ${left ? `<div class="lifes">${set(0)}<div class="left">${left > 10 ? `بقي ${left} سؤالًا` : left === 1 ? 'بقي سؤال واحد' : left === 2 ? 'بقي سؤالان' : `بقيت ${left} أسئلة`}</div>${set(1)}</div>` : `<div class="finish"><button class="btn y" ${act('end')}>أعلنوا الفائز</button></div>`}</main>`;
   },
   q() {
-    const x = S.cells[S.cur], [, , , q] = x.q, o = O(x), side = o.y || o.p;
+    const x = S.cells[S.cur], [, , , q] = x.q, o = O(x), side = o.y || o.p || o.m;
     const text = !o.k ? rich(q) : taboo(x) ? 'اشرح الكلمة لفريقك دون الكلمات الممنوعة' : esc(q);
     return `<main class="play" style="${col(S.turn)}">${top()}
-      <section class="panel ${side ? 'withpic' : ''}"><img class="isle pic" src="img/c/${x.c}.webp" alt="">${sun()}${tag(x)}
-      ${o.y ? career(o.y) : o.p ? `<img class="shot ${/^fl/.test(o.p) ? 'flag' : 'photo'}" ${src(o.p)} alt="صورة السؤال">` : ''}
+      <section class="panel ${side ? 'withpic' : ''} ${o.m ? 'withfilm' : ''}"><img class="isle pic" src="img/c/${x.c}.webp" alt="">${sun()}${tag(x)}
+      ${o.m ? `<video class="shot film" src="media/m/${o.m[0]}.mp4" poster="media/m/${o.m[0]}.jpg" playsinline preload="auto"></video>` : o.y ? career(o.y) : o.p ? `<img class="shot ${/^fl/.test(o.p) ? 'flag' : 'photo'}" ${src(o.p)} alt="صورة السؤال">` : ''}
       <h1 class="ask fit" data-max="${side ? 44 : o.v ? 46 : o.k || o.s ? 56 : 76}" data-tall="${side ? 24 : o.k ? 28 : o.v ? 30 : o.s ? 36 : 40}"><span>${text}</span></h1>
-      ${o.k ? secret(x) : ''}${o.v ? clipBox(o.v) + hearBtn('شغّلوا المقطع') : ''}${o.s ? hearBtn() : ''}
+      ${o.k ? secret(x) : ''}${o.v ? clipBox(o.v) + hearBtn('شغّلوا المقطع') : ''}${o.s ? hearBtn() : ''}${o.m ? hearBtn('شغّلوا المقطع') : ''}
       ${S.two ? '<p class="note">لهم جوابان على هذا السؤال</p>' : ''}</section>
       <div class="foot"><div class="set">${lifeBtn(S.turn, 'two')}${lifeBtn(S.turn, 'swap')}</div>
       <div class="go"><button class="btn" ${act('time')}>ابدأ الوقت</button><button class="btn y" ${act('answer')}>أظهر الإجابة</button></div></div></main>`;
@@ -306,7 +339,7 @@ const view = {
   a() {
     const x = S.cells[S.cur], [, , , q, a] = x.q, o = O(x), g = CATS[x.c][1];
     const give = i => { const p = x.l * (x.x2 && x.by === i ? 2 : 1); return `<button class="btn t" style="${col(i)}" ${act('award', i)} ${S.edit ? `aria-pressed="${x.win === i}"` : ''}>${boat(S.teams[i].boat)}<span class="nm">${esc(S.teams[i].name)}</span><span dir="ltr">+${p}</span></button>`; };
-    const own = mine(x), fig = own ? `<figure class="fig own"><img class="real" src="${own.src}" alt="">${own.name === String(a) ? '' : `<figcaption>${esc(own.name)}</figcaption>`}</figure>` : o.v ? `<div class="fig tv"><iframe src="https://www.youtube-nocookie.com/embed/${o.v[0]}?start=${o.v[1]}&rel=0&playsinline=1" title="المقطع" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : o.b ? `<div class="fig dots">${o.b.split(' ').map(c => `<i style="background:${c}"></i>`).join('')}</div>`
+    const own = mine(x) || fam(x), fig = o.m ? `<figure class="fig"><video class="real" src="media/m/${o.m[0]}.mp4" poster="media/m/${o.m[0]}.jpg" autoplay muted loop playsinline></video></figure>` : own ? `<figure class="fig own"><img class="real" ${own.src ? `src="${own.src}"` : `data-fam="${own.n}"`} alt="">${own.name === String(a) ? '' : `<figcaption>${esc(own.name)}</figcaption>`}</figure>` : o.v ? `<div class="fig tv"><iframe src="https://www.youtube-nocookie.com/embed/${o.v[0]}?start=${o.v[1]}&rel=0&playsinline=1" title="المقطع" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : o.b ? `<div class="fig dots">${o.b.split(' ').map(c => `<i style="background:${c}"></i>`).join('')}</div>`
       : o.r ? `<figure class="fig ${/^fl/.test(o.r) ? 'flag' : ''}"><img class="real" ${src(o.r)} alt="">${o.f ? `<figcaption>${esc(o.f)}</figcaption>` : ''}</figure>` : '';
     return `<main class="play ans" style="${col(x.by ?? S.turn)}">${top(S.edit)}
       <section class="panel ${fig ? 'two' : ''}">${fig || `<img class="isle pic pop" src="img/c/${x.c}.webp" alt="">`}
@@ -389,6 +422,7 @@ function begin() {
   if (O(x).k) return;
   if (O(x).v) return; // the clip plays on the host's phone, and the teams start the clock after it
   const run = () => { if (S.screen === 'q' && S.cur === at && S.cells[at].q[0] === n && !ticking && S.left === secs()) clock(true); };
+  if (O(x).m) return film(run);
   if (O(x).s) return S.sound ? hear(run) : undefined; // the time starts when the clip ends
   if (!img || (img.src && img.complete)) return run();
   img.addEventListener('load', run); img.addEventListener('error', run); setTimeout(run, 5000);
@@ -443,7 +477,7 @@ const go = {
   here() { box(`<h2>غمّضوا عيونكم أولًا</h2><p>يعرض يوتيوب عنوان المقطع في بدايته، وقد يكشف الجواب. افتحوا عيونكم عند الجرس.</p><button class="btn y" ${act('hereGo')}>شغّلوا المقطع</button><button class="btn" ${act('close')}>ارجعوا</button>`); },
   hereGo() { dlg.close(); go.hear(); },
   other() { swap(true).catch(() => toast('لم يصل السؤال البديل. تأكدوا من الإنترنت.')); },
-  hear() { clip ? hush() : (O(S.cells[S.cur]).v ? watch : hear)(() => { if (S.screen === 'q' && !ticking && S.left === secs()) clock(true); }); },
+  hear() { clip ? hush() : (O(S.cells[S.cur]).v ? watch : O(S.cells[S.cur]).m ? film : hear)(() => { if (S.screen === 'q' && !ticking && S.left === secs()) clock(true); }); },
   answer() { S.screen = 'a'; show(); },
   award(v) { award(+v); },
   life(v) {
@@ -467,14 +501,19 @@ const go = {
     box(`<h2>القائمة</h2><button class="btn y" ${act('close')}>أكملوا اللعب</button>
       <button class="btn" ${act('sound')}>${S.sound ? 'أطفئوا الأصوات' : 'شغّلوا الأصوات'}</button>
       ${full ? `<button class="btn" ${act('full')}>${document.fullscreenElement ? 'الخروج من ملء الشاشة' : 'ملء الشاشة'}</button>` : ''}
-      <button class="btn" ${act('rules')}>كيف نلعب؟</button>${WEB ? `<button class="btn" ${act('mine')}>صور من جهازكم</button>` : ''}
+      <button class="btn" ${act('rules')}>كيف نلعب؟</button>${WEB ? `<button class="btn" ${act('mine')}>صور من جهازكم</button>` : ''}${LOCK ? `<button class="btn" ${act('link')}>رابط العائلة لجهاز آخر</button>` : ''}
       ${play ? `<button class="btn" ${act('end')}>أنهوا الجولة وأعلنوا الفائز</button><button class="btn" ${act('askNew')}>لعبة جديدة</button>` : S.screen === 'pick' ? `<button class="btn" ${act('teams')}>غيّروا الفرق</button>` : ''}`);
   },
+  link() {
+    const u = location.origin + location.pathname + '#family=' + code;
+    box(`<h2>رابط العائلة</h2><p>امسحوا الرمز من الجهاز الآخر، فتفتح اللعبة ومعها الصور. لا تنشروا الرابط، فكل من يملكه يدخل.</p>${qr(u, 'رمز QR يفتح لعبة العائلة')}<button class="btn y" ${act('copyLink')}>انسخوا الرابط</button><button class="btn" ${act('close')}>ارجعوا إلى اللعبة</button>`);
+  },
+  copyLink() { const u = location.origin + location.pathname + '#family=' + code, b = dlg.querySelector('[data-act=copyLink]'); navigator.clipboard.writeText(u).then(() => { b.textContent = 'نُسخ الرابط'; }, () => { b.textContent = 'لم يُنسخ. امسحوا الرمز بدلًا منه'; }); },
   // pictures from this device
   mine(note = '') {
     const n = MINE.size, q = [...MINE.keys()].reduce((s, k) => s + (GUIDE[k]?.[1].length || 0), 0), dir = matchMedia('(pointer:fine)').matches && 'webkitdirectory' in document.createElement('input');
-    box(`<h2>صور من جهازكم</h2><p>تظهر صوركم مع الإجابات بدل الصور القريبة منها. تبقى على هذا الجهاز وحده، ولا تُرفع إلى الإنترنت.</p>
-      <p role="status" id="mineN"><b>${note ? note + '<br>' : ''}${n ? `في اللعبة الآن ${nPics(n).replace('صورتين', 'صورتان')}، وتظهر في هذا العدد من الأسئلة: ${q}` : 'لم تختاروا أي صورة بعد.'}</b></p>
+    box(`<h2>صور من جهازكم</h2><p>${LOCK ? 'صور العائلة تظهر وحدها، ولا تحتاج إلى أي ملف. ومن هنا تضيفون صورًا أخرى تبقى على هذا الجهاز وحده.' : 'تظهر صوركم مع الإجابات بدل الصور القريبة منها. تبقى على هذا الجهاز وحده، ولا تُرفع إلى الإنترنت.'}</p>
+      <p role="status" id="mineN"><b>${note ? note + '<br>' : ''}${n ? `${LOCK ? 'أضفتم من هذا الجهاز' : 'في اللعبة الآن'} ${nPics(n).replace('صورتين', 'صورتان')}، وتظهر في هذا العدد من الأسئلة: ${q}` : LOCK ? 'لم تضيفوا صورًا من هذا الجهاز.' : 'لم تختاروا أي صورة بعد.'}</b></p>
       ${dir ? `<button class="btn y" ${act('pickPics', 'dir')}>اختاروا مجلد الصور</button>` : ''}<button class="btn ${dir ? '' : 'y'}" ${act('pickPics', 'zip')}>اختاروا ملف zip</button>${dir ? '' : `<button class="btn" ${act('pickPics', 'photos')}>اختاروا الصور نفسها</button>`}
       <p>يبدأ اسم كل صورة برقمها في الدليل، مثل <span dir="ltr">2001.jpg</span>${dir ? '' : '. افتحوا اللعبة كل مرة من المتصفح نفسه، فلكل متصفح صوره.'}</p>
       ${n ? `<button class="btn" ${act('dropPics')}>احذفوا الصور من اللعبة</button>` : ''}<button class="btn" ${act('close')}>ارجعوا إلى اللعبة</button>`);
@@ -499,12 +538,12 @@ const go = {
   sound() { S.sound = !S.sound; save(); go.menu(); },
   full() { const d = document; (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen()).then(() => dlg.close()).catch(() => toast('هذا المتصفح لا يسمح بملء الشاشة')); },
   rules() {
-    box(`<h2>كيف نلعب؟</h2><ul><li>انقسموا فريقين، واختاروا لكل فريق ثلاث فئات.</li><li>يختار الفريق صاحب الدور سؤالًا من أي فئة: 200 سهل، و400 متوسط، و600 صعب.</li><li>لكل سؤال وقته: دقيقة لمعظم الأسئلة، وأقل للسريعة، وأكثر للألغاز الصعبة. وفي التمثيل والرسم يقل الوقت كلما زادت النقاط. ثم أظهروا الإجابة، واختاروا من أجاب.</li><li>في التمثيل والرسم يمسح لاعب واحد رمز QR بهاتفه ليرى الكلمة.</li><li>في أسئلة الصوت يعمل المقطع عند فتح السؤال، ويبدأ الوقت بعد أن ينتهي. ويمكنكم إعادته.</li>${TRY ? '<li>في أسئلة المقاطع يمسح المقدّم رمز QR بهاتفه، فيعمل المقطع عنده ولا يظهر عنوانه للفريقين.</li>' : ''}<li>إذا أخطأ الفريق، يمكن للفريق الآخر أن يجيب ويأخذ النقاط.</li><li>ينتقل الدور بعد كل سؤال. ومن جمع نقاطًا أكثر يفوز.</li></ul>
+    box(`<h2>كيف نلعب؟</h2><ul><li>انقسموا فريقين، واختاروا لكل فريق ثلاث فئات.</li><li>يختار الفريق صاحب الدور سؤالًا من أي فئة: 200 سهل، و400 متوسط، و600 صعب.</li><li>لكل سؤال وقته: دقيقة لمعظم الأسئلة، وأقل للسريعة، وأكثر للألغاز الصعبة. وفي التمثيل والرسم يقل الوقت كلما زادت النقاط. ثم أظهروا الإجابة، واختاروا من أجاب.</li><li>في التمثيل والرسم يمسح لاعب واحد رمز QR بهاتفه ليرى الكلمة.</li><li>في أسئلة الصوت يعمل المقطع عند فتح السؤال، ويبدأ الوقت بعد أن ينتهي. ويمكنكم إعادته.</li>${WEB ? '<li>في أسئلة المقاطع يمسح المقدّم رمز QR بهاتفه، فيعمل المقطع عنده ولا يظهر عنوانه للفريقين.</li>' : ''}<li>إذا أخطأ الفريق، يمكن للفريق الآخر أن يجيب ويأخذ النقاط.</li><li>ينتقل الدور بعد كل سؤال. ومن جمع نقاطًا أكثر يفوز.</li></ul>
       <ul><li>ضاعف النقاط: اضغطوها قبل اختيار السؤال.</li><li>جوابان: يحق للفريق أن يجيب مرتين.</li><li>بدّل السؤال: سؤال آخر من الفئة والدرجة نفسها.</li></ul>
       <p>السطر الذي تحت صورة الإجابة يقول ما فيها، فقد تكون لمكان أو شيء مرتبط بالجواب.</p><p>كل وسيلة تُستعمل مرة واحدة. ولتصحيح خطأ، اضغطوا السؤال المنتهي أو نقاط الفريق.</p><button class="btn y" ${act('close')}>فهمنا</button><button class="btn" ${act('credits')}>مصادر الصور والأصوات</button>`);
   },
   credits() {
-    toast('نجلب القائمة…'); fetch('data/credits.json').then(r => r.json()).then(l => box(`<h2>مصادر الصور والأصوات</h2><p>صور الأسئلة والإجابات من ويكيميديا كومنز برخص حرة، مصغّرة، وقُصّت صور فئة الصورة المقرّبة. المقاطع الصوتية تسجيلات حقيقية من ويكيميديا كومنز وFreesound برخص حرة، وقد قُصّت وضُبط علوّها.${TRY ? ' مقاطع الفيديو تعمل بمشغّل يوتيوب الرسمي، وحقوقها لأصحابها.' : ''} أعلام الدول من مجموعة flag-icons برخصة MIT. أرقام مسيرة اللاعبين من ويكيبيديا، وهي للدوري المحلي. ولا تعبّر الخرائط عن موقف من أي حدود.</p><ul class="cred" dir="ltr">${l.map(c => `<li><a href="${esc(c[3])}" target="_blank" rel="noopener">${esc(c[0])}</a><br>${esc(c[1])}، ${esc(c[2])}</li>`).join('')}</ul><button class="btn y" ${act('close')}>تم</button>`)).catch(() => toast('لم تصل القائمة. تأكدوا من الإنترنت.'));
+    toast('نجلب القائمة…'); fetch('data/credits.json').then(r => r.json()).then(l => box(`<h2>مصادر الصور والأصوات</h2><p>صور الأسئلة والإجابات من ويكيميديا كومنز برخص حرة، مصغّرة، وقُصّت صور فئة الصورة المقرّبة. المقاطع الصوتية تسجيلات حقيقية من ويكيميديا كومنز وFreesound برخص حرة، وقد قُصّت وضُبط علوّها.${WEB ? ' مقاطع الفيديو تعمل بمشغّل يوتيوب الرسمي، وحقوقها لأصحابها.' : ''} أعلام الدول من مجموعة flag-icons برخصة MIT. أرقام مسيرة اللاعبين من ويكيبيديا، وهي للدوري المحلي. ولا تعبّر الخرائط عن موقف من أي حدود.</p><ul class="cred" dir="ltr">${l.map(c => `<li><a href="${esc(c[3])}" target="_blank" rel="noopener">${esc(c[0])}</a><br>${esc(c[1])}، ${esc(c[2])}</li>`).join('')}</ul><button class="btn y" ${act('close')}>تم</button>`)).catch(() => toast('لم تصل القائمة. تأكدوا من الإنترنت.'));
   },
   team(v) {
     const i = +v, t = S.teams[i];
@@ -535,7 +574,7 @@ addEventListener('click', e => {
 dlg.addEventListener('close', () => { if (S.screen === 'board' && dlg.querySelector('.step')) show(); });
 app.addEventListener('input', e => {
   if (e.target.id === 'find') { S.find = e.target.value; paintPick(); }
-  if (e.target.id.startsWith('name')) { const i = +e.target.id.slice(4); S.teams[i].name = e.target.value.trim() || (i ? 'الفريق الثاني' : 'الفريق الأول'); save(); }
+  if (/^name\d$/.test(e.target.id)) { const i = +e.target.id.slice(4); S.teams[i].name = e.target.value.trim() || (i ? 'الفريق الثاني' : 'الفريق الأول'); save(); }
 });
 
 /* ---------- begin, or carry on with the saved game ---------- */
@@ -546,6 +585,18 @@ function boot(kept) {
   show();
   if (WEB) loadMine().then(() => { if (S.screen === 'a') show(); }).catch(() => { /* no pictures kept on this device, or none can be */ });
 }
+// without the family's code there is nothing to show but this door
+function gate(note = '') {
+  app.innerHTML = `<main class="gate"><img class="pic" src="img/ui/start.webp" alt=""><form class="box" id="gate"><h1>فريقين، لعبة عائلية خاصة</h1><p>افتحوها من رابط العائلة الذي وصلكم، أو اكتبوا رمز العائلة.</p>
+    <input id="code" class="search" type="text" dir="ltr" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="رمز العائلة"><button class="btn y">افتحوا اللعبة</button><p role="alert">${note}</p></form></main>`;
+  document.getElementById('gate').addEventListener('submit', e => { e.preventDefault(); const c = document.getElementById('code').value; app.querySelector('[role=alert]').textContent = 'نتحقق من الرمز…'; enter(c); });
+}
+async function enter(c = decodeURIComponent(location.hash.match(/family=([^&]+)/)?.[1] || '') || store.get(CODE) || '') {
+  if (!c) return gate();
+  if (!crypto.subtle) return gate('هذا المتصفح لا يفتح اللعبة. افتحوا الرابط في كروم أو سفاري.');
+  try { if (await unlock(c)) return boot(); gate('الرمز غير صحيح. اطلبوا الرابط من صاحب اللعبة.'); } catch { gate('لم تصل اللعبة. تأكدوا من الإنترنت ثم حاولوا مرة ثانية.'); }
+}
+addEventListener('hashchange', () => { if (LOCK && /family=/.test(location.hash) && !key) enter(); });
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ S }));
-hot?.ready ? hot.ready(boot) : boot(hot?.data);
+LOCK ? enter() : hot?.ready ? hot.ready(boot) : boot(hot?.data);
