@@ -1,5 +1,5 @@
 // فريقين: team trivia. One state object (S), one view per screen, one click handler.
-import { GROUPS, CATS } from './categories.js?v=6f74655d';
+import { GROUPS, CATS } from './categories.js?v=7bd5aa23';
 import qrcode from './qrcode.js';
 
 const BOATS = {
@@ -104,21 +104,26 @@ async function unzip(f) {
 }
 // opens the picture, so a broken file never enters the game, and makes a very large one smaller
 async function fit(f) {
-  const i = await createImageBitmap(f), k = Math.min(1, 1200 / Math.max(i.width, i.height)); if (k === 1 && f.size < 6e5) return f;
-  const c = document.createElement('canvas'); c.width = i.width * k; c.height = i.height * k; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(i, 0, 0, c.width, c.height);
-  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('blob')), 'image/jpeg', .86));
+  const i = await createImageBitmap(f);
+  try { // a phone runs out of memory if hundreds of opened pictures are left open
+    const k = Math.min(1, 1200 / Math.max(i.width, i.height)); if (k === 1 && f.size < 6e5) return f;
+    const c = document.createElement('canvas'); c.width = i.width * k; c.height = i.height * k; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(i, 0, 0, c.width, c.height);
+    return await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('blob')), 'image/jpeg', .86));
+  } finally { i.close(); }
 }
 async function addPics(list, say) {
-  await guide(); const all = []; let ok = 0, other = 0;
+  await guide(); const all = []; let ok = 0, other = 0, kept = true;
   for (const f of list) { if (/\.zip$/i.test(f.name)) all.push(...await unzip(f)); else all.push([f.name, f]); }
   for (const [name, f] of all) {
     const n = name.split(/[\\/]/).pop().match(/^\s*(\d{4})(?!\d)/)?.[1];
     if (!GUIDE[n]) { other++; continue; }
-    try { const b = await fit(f); await done((await pics('readwrite')).put(b, n)); if (MINE.has(n)) URL.revokeObjectURL(MINE.get(n)); MINE.set(n, URL.createObjectURL(b)); ok++; } catch { other++; }
+    let b; try { b = await fit(f); } catch { other++; continue; }
+    if (MINE.has(n)) URL.revokeObjectURL(MINE.get(n)); MINE.set(n, URL.createObjectURL(b)); ok++;
+    if (kept) try { await done((await pics('readwrite')).put(b, n)); } catch { kept = false; } // they still show until the page is closed
     if (!(ok % 20)) say(ok, all.length);
   }
   if (ok) navigator.storage?.persist?.().catch(() => {});
-  return [ok, other];
+  return [ok, other, kept];
 }
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -470,19 +475,19 @@ const go = {
     const n = MINE.size, q = [...MINE.keys()].reduce((s, k) => s + (GUIDE[k]?.[1].length || 0), 0), dir = matchMedia('(pointer:fine)').matches && 'webkitdirectory' in document.createElement('input');
     box(`<h2>صور من جهازكم</h2><p>تظهر صوركم مع الإجابات بدل الصور القريبة منها. تبقى على هذا الجهاز وحده، ولا تُرفع إلى الإنترنت.</p>
       <p role="status" id="mineN"><b>${note ? note + '<br>' : ''}${n ? `في اللعبة الآن ${nPics(n).replace('صورتين', 'صورتان')}، وتظهر في هذا العدد من الأسئلة: ${q}` : 'لم تختاروا أي صورة بعد.'}</b></p>
-      ${dir ? `<button class="btn y" ${act('pickPics', 'dir')}>اختاروا مجلد الصور</button>` : ''}<button class="btn ${dir ? '' : 'y'}" ${act('pickPics', 'files')}>اختاروا الصور أو ملف zip</button>
-      <p>يبدأ اسم كل صورة برقمها في الدليل، مثل <span dir="ltr">2001.jpg</span></p>
+      ${dir ? `<button class="btn y" ${act('pickPics', 'dir')}>اختاروا مجلد الصور</button>` : ''}<button class="btn ${dir ? '' : 'y'}" ${act('pickPics', 'zip')}>اختاروا ملف zip</button>${dir ? '' : `<button class="btn" ${act('pickPics', 'photos')}>اختاروا الصور نفسها</button>`}
+      <p>يبدأ اسم كل صورة برقمها في الدليل، مثل <span dir="ltr">2001.jpg</span>${dir ? '' : '. افتحوا اللعبة كل مرة من المتصفح نفسه، فلكل متصفح صوره.'}</p>
       ${n ? `<button class="btn" ${act('dropPics')}>احذفوا الصور من اللعبة</button>` : ''}<button class="btn" ${act('close')}>ارجعوا إلى اللعبة</button>`);
   },
   pickPics(how) {
     document.getElementById('picker')?.remove();
     const i = Object.assign(document.createElement('input'), { type: 'file', id: 'picker', multiple: true, hidden: true });
-    if (how === 'dir') i.webkitdirectory = true; else i.accept = 'image/*,.zip,application/zip';
+    if (how === 'dir') i.webkitdirectory = true; else if (how === 'photos') i.accept = 'image/*'; // no filter for zip: some phones grey the file out
     i.addEventListener('change', async () => {
       if (!i.files.length) return;
       const say = (k, all) => { const p = document.getElementById('mineN'); if (p) p.textContent = `نضيف الصور: ${k} من ${all}`; }; say(0, i.files.length);
-      try { const [ok, other] = await addPics([...i.files], say); if (S.screen === 'a') show(); go.mine((ok ? `أضفنا ${nPics(ok)}.` : 'لم نضف أي صورة.') + (other ? ` ملفات لم نستعملها: ${other}، لأن اسمها لا يبدأ برقم من الدليل أو لأنها لا تفتح.` : '')); }
-      catch { go.mine('لم نستطع حفظ الصور. تأكدوا من الإنترنت، ومن أن المتصفح ليس في وضع التصفح الخاص.'); }
+      try { const [ok, other, kept] = await addPics([...i.files], say); if (S.screen === 'a') show(); go.mine((ok ? `أضفنا ${nPics(ok)}.` : 'لم نضف أي صورة.') + (other ? ` ملفات لم نستعملها: ${other}، لأن اسمها لا يبدأ برقم من الدليل أو لأنها لا تفتح.` : '') + (ok && !kept ? ' هذا المتصفح لا يحفظ الصور، فستختفي عند إغلاق الصفحة. افتحوا الرابط في كروم أو سفاري مباشرة، لا في التصفح الخاص ولا من داخل تطبيق آخر.' : '')); }
+      catch { go.mine('لم نستطع فتح الصور. تأكدوا من الإنترنت ثم حاولوا مرة ثانية.'); }
       i.remove();
     });
     document.body.append(i); i.click();
