@@ -1,5 +1,5 @@
 // فريقين: team trivia. One state object (S), one view per screen, one click handler.
-import { GROUPS, CATS } from './categories.js?v=c71e190d';
+import { GROUPS, CATS } from './categories.js?v=f3af3823';
 import qrcode from './qrcode.js';
 
 const BOATS = {
@@ -163,13 +163,21 @@ async function deal(cat, level, n, skip = []) {
 }
 const markUsed = n => { used.add(n); store.set(USED, [...used]); };
 
+// the pictures of the round come down while the teams play, so each is ready when its answer opens
+const fetchAhead = cells => { if (WEB) cells.forEach(x => { [O(x).p, !fam(x) && O(x).r].forEach(p => { if (p) new Image().src = file(p); }); if (fam(x)) famPic(fam(x).n).catch(() => {}); }); };
+// a round kept on this device from before an update takes the questions as they are now, pictures included
+async function renew(cells) {
+  await Promise.all(cells.map(async x => { const row = (await loadGroup(CATS[x.c][1])).find(q => q[0] === x.q[0] && q[1] === x.c); if (row) x.q = row; }));
+  fetchAhead(cells.filter(x => x.win === null));
+}
+
 async function startBoard() {
   app.innerHTML = `<div class="load"><div role="status">نحضّر الأسئلة…</div></div>`;
   try {
     const cells = [];
     for (const p of S.picks) for (const l of LEVELS) (await deal(p.c, l, 2)).forEach(q => cells.push({ c: p.c, l, q, win: null, pts: 0, by: null, x2: false }));
     // pictures that are late still arrive during play
-    if (WEB) cells.forEach(x => { [O(x).p, !fam(x) && O(x).r].forEach(p => { if (p) new Image().src = file(p); }); if (fam(x)) famPic(fam(x).n).catch(() => {}); });
+    fetchAhead(cells);
     await Promise.race([Promise.allSettled([...new Set(cells.flatMap(need))].map(loadPack)), wait(9000)]);
     Object.assign(S, { cells, turn: Math.random() < .5 ? 0 : 1, cur: -1, armed: false, screen: 'board' });
     S.teams.forEach(t => Object.assign(t, { score: 0, life: { x2: 1, two: 1, swap: 1 } }));
@@ -582,6 +590,12 @@ function boot(kept) {
   const old = kept?.S || store.get(KEY);
   if (old && old.v === 2 && view[old.screen] && (old.screen === 'start' || old.screen === 'pick' || old.cells?.length === 36)) S = Object.assign(fresh(), old);
   if (TRY && S.screen !== 'board') S.group = ALLCLIPS;
+  if (LOCK && S.cells?.length === 36 && S.screen !== 'win') {
+    app.innerHTML = `<div class="load"><div role="status">نفتح جولتكم…</div></div>`;
+    renew(S.cells).catch(() => { /* the round goes on as it was kept */ }).then(ready);
+  } else ready();
+}
+function ready() {
   show();
   if (WEB) loadMine().then(() => { if (S.screen === 'a') show(); }).catch(() => { /* no pictures kept on this device, or none can be */ });
 }
